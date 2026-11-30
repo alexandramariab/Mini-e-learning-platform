@@ -11,39 +11,55 @@
 <div class="container mt-5">
     <div class="row">
         <div class="col-6 offset-3">
-            <form method="post" action="/Courses/New">
-                @Html.Label("Title", "Course title")
+            <form method="post" action="/Courses/Create" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                @Html.LabelFor(m => m.Title, "Course title", new { @class = "form-label" })
                 <br />
-                @Html.TextBox("Title", null, new { @class = "form-control" })
+                @Html.TextBoxFor(m => m.Title, new { @class = "form-control" })
+                @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger" })
                 <br /><br />
 
-                @Html.Label("Description", "Course description")
+                @Html.LabelFor(m => m.Description, "Course description", new { @class = "form-label" })
                 <br />
-                @Html.TextArea("Description", null, new { @class = "form-control" })
+                @Html.TextAreaFor(m => m.Description, new { @class = "form-control" })
+                @Html.ValidationMessageFor(m => m.Description, "", new { @class = "text-danger" })
+                <br /><br />
+                @{
+                @Html.Label("ImagePath", "Course image", new { @class = "form-label" })
+                <br />
+                <input type="file" name="ImageFile" class="form-control" />
+                <br /><br />
+                }
+
+                @Html.LabelFor(m => m.MaxEnrollments, "Maximum Enrollments", new { @class = "form-label" })
+                <br />
+                @Html.TextBoxFor(m => m.MaxEnrollments, new { @class = "form-control" })
+                @Html.ValidationMessageFor(m => m.MaxEnrollments, "", new { @class = "text-danger" })
                 <br /><br />
 
-                @Html.Label("MaxEnrollments", "Maximum Enrollments")
-                <br />
-                @Html.TextBox("MaxEnrollments", null, new { @class = "form-control" })
-                <br /><br />
-
-                 <label>Select the level</label>
+                <label class="form-label">Select the level</label>
                 @Html.DropDownListFor(
                     m => m.Level,                                    
                     Html.GetEnumSelectList<MiniELearning.Models.Level>(), 
-                    new { @class = "form-control" }               
+                    "Please select a level",
+                    new { @class = "form-control" }
                 )
+                @Html.ValidationMessageFor(m => m.Level, "", new { @class = "text-danger" })
                 <br /><br />
 
-                <label>Select the course category</label>
-                @Html.DropDownListFor(m => m.CategoryId,
-                        new SelectList(Model.CategoryList, "Value", "Text"),
-                        "select", new { @class = "form-select" })
-
-                <br />
+                <label class="form-label">Select the course category</label>
+                @Html.DropDownListFor(
+                    m => m.CategoryId,
+                    new SelectList(Model.CategoryList, "Value", "Text"),
+                    "Please select a category", 
+                    new { @class = "form-select" }
+                )
+                @Html.ValidationMessageFor(m => m.CategoryId, "", new { @class = "text-danger" })
+                 <br /><br />
 
                 <button class="btn btn-success" type="submit">Add Course</button>
-
             </form>
         </div>
     </div>

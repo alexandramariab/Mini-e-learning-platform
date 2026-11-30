@@ -1,18 +1,21 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using MiniELearning.Models;
-using MiniELearning.Data;
 using Microsoft.AspNetCore.Mvc.Rendering; // SelectListItem (lista pentru dropdown)
 using Microsoft.EntityFrameworkCore; // Include(), ToListAsync(), FirstOrDefaultAsync() etc.
+using MiniELearning.Data;
+using MiniELearning.Services;
+using MiniELearning.Models;
 
 namespace MiniELearning.Controllers
 {
     public class CoursesController : Controller
     {
         private readonly ApplicationDbContext db;
+        private readonly IFileStorageService fss;
 
-        public CoursesController(ApplicationDbContext context)
+        public CoursesController(ApplicationDbContext context, IFileStorageService filestorage)
         {
             db = context;
+            fss = filestorage;
         }
 
         public async Task<IActionResult> Index()
@@ -34,7 +37,7 @@ namespace MiniELearning.Controllers
         {
             Course? c = await db.Courses
                                 .Include(e => e.Category)
-                                .FirstOrDefaultAsync();
+                                .FirstOrDefaultAsync(c => c.Id==id);
             if (c is null)
             {
                 return NotFound();
@@ -46,29 +49,41 @@ namespace MiniELearning.Controllers
         [HttpGet]
         public async Task<IActionResult> Create()
         {
-            Course c = new Course();
-
-            c.CategoryList = await GetAllCategories();
-
-            return View(c);
-
+            var course = new Course
+            {
+                CategoryList = await GetAllCategories()
+            };
+            return View(course);
         }
 
+
         [HttpPost]
-        public async Task<IActionResult> Create(Course c)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(Course course, IFormFile ImageFile)
         {
             try
             {
-                db.Courses.Add(c);
-                await db.SaveChangesAsync();
-                TempData["SuccessMessage"] = "Course added succesfully.";
-                return RedirectToAction("Index");
+                if (ImageFile != null && ImageFile.Length > 0)
+                {
+                    course.ImagePath = await fss.SaveFileAsync(ImageFile);
+                }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                c.CategoryList = await GetAllCategories();
-                return View(c);
+                // Dacă fișierul e .exe sau prea mare, prindem eroarea și o afișăm în formular
+                ModelState.AddModelError("", ex.Message);
+                return View(course);
             }
+
+            if (ModelState.IsValid)
+            {
+                db.Courses.Add(course);
+                await db.SaveChangesAsync();
+                TempData["message"] = "Cursul a fost creat cu succes!";
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(course);
         }
 
         public async Task<IActionResult> Edit(int id)

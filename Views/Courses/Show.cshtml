@@ -1,54 +1,78 @@
 ﻿@model MiniELearning.Models.Course
 
 @{
-    ViewBag.Title = "";
+    ViewBag.Title = "Model.Title";
 }
 
-<div class="d-flex justify-content-center gap-2">
+<div class="container my-5" style="max-width: 1200px; font-family: 'Inter', system-ui, -apple-system, sans-serif;">
 
-    <a class="btn btn-outline-success" asp-controller="Events" asp-action="Index">View Courses</a>
+    <!-- Card principal -->
+    <div class="card bg-dark text-white border-0 overflow-hidden shadow-lg rounded-4">
 
-    <a class="btn btn-outline-success" asp-controller="Events" asp-action="New">Add course</a>
+        <!-- Partea de sus: Imagine orizontală cu titlul centrat și suprapus -->
+        <div class="position-relative" style="height: 300px;">
+            <img class="w-100 h-100"
+                 src="@(!string.IsNullOrEmpty(Model.ImagePath) ? Model.ImagePath : "https://images.unsplash.com/photo-1634655511368-6cd7213719f4?q=80&w=536&auto=format&fit=crop")"
+                 alt="@Model.Title"
+                 style="object-fit: cover; filter: brightness(0.45);">
 
-</div>
-
-<br />
-
-<div class="card">
-
-    <div class="card-body">
-
-        <h3 class="card-title alert-success py-3 px-3 rounded-2">@Model.Title</h3>
-
-        <div class="card-text">@Model.Description</div>
-
-        <div class="d-flex justify-content-between flex-row mt-5">
-
-            @* Model.Category este completată datorită Include(e => e.Category) din acțiunea Show *@
-            <div><i class="bi bi-globe"></i> @Model.Category.Name</div>
-
-            <div><i class="bi bi-geo-alt"></i> @Model.MaxEnrollments</div>
-
-            <span class="alert-success">@Model.Level</span>
-
+            <!-- Titlul centrat la mijloc pe imagine -->
+            <div class="position-absolute top-50 start-50 translate-middle text-center w-100 px-3" style="z-index: 1;">
+                <h1 class="fw-bold text-white display-5 mb-0" style="letter-spacing: -0.5px; text-shadow: 0 3px 10px rgba(0,0,0,0.8);">
+                    @Model.Title
+                </h1>
+            </div>
         </div>
 
+        <!-- Corpul cardului  -->
+        <div class="card-body bg-body text-dark p-4 p-md-5">
+
+            <!-- Bara cu detaliile cursului -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 px-4 py-3 rounded-3 mb-4 text-white"
+                 style="background: rgba(20, 20, 20, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1);">
+
+                <span class="small d-flex align-items-center fw-normal" style="letter-spacing: 0.3px;">
+                    <i class="bi bi-folder2 text-info me-2 fs-6"></i> <span>Category: <strong>@Model.Category.Name</strong></span>
+                </span>
+
+                <span class="small d-flex align-items-center fw-normal" style="letter-spacing: 0.3px;">
+                    <i class="bi bi-people text-success me-2 fs-6"></i> <span>@Model.MaxEnrollments maximum enrollments</span>
+                </span>
+
+                <span class="small d-flex align-items-center fw-normal" style="letter-spacing: 0.3px;">
+                    <i class="bi bi-bar-chart-fill text-warning me-2 fs-6"></i> <span>Level: <strong>@Model.Level</strong></span>
+                </span>
+
+                <span class="badge bg-light text-dark px-3 py-1.5 rounded-pill fw-medium" style="font-size: 0.75rem; letter-spacing: 0.5px; text-transform: uppercase;">
+                    @Model.Status
+                </span>
+            </div>
+
+            <!-- Descrierea cursului -->
+            <div class="mb-5">
+                <h5 class="text-muted fw-semibold mb-3 text-uppercase fs-6" style="letter-spacing: 0.5px;">About this course</h5>
+                <div class="card-text text-secondary fs-6" style="line-height: 1.7;">
+                    @Model.Description
+                </div>
+            </div>
+
+            <hr class="text-muted opacity-25 my-4" />
+
+            <!-- Butonul de editare și ștergere de la final -->
+            <div class="d-flex flex-row justify-content-between align-items-center">
+                <a asp-controller="Courses" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-success px-4 py-2">
+                    <i class="bi bi-pencil-square me-1"></i> Edit the course
+                </a>
+
+                <form method="post" asp-controller="Courses" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
+                    <button class="btn btn-danger px-4 py-2" type="submit" onclick="return confirm('Sigur doriți să ștergeți acest curs?');">
+                        <i class="bi bi-trash me-1"></i> Delete the course
+                    </button>
+                </form>
+            </div>
+
+        </div>
     </div>
-
-    <hr />
-
-    <div class="d-flex flex-row justify-content-between">
-
-        <a asp-controller="Courses" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-success">Edit the course</a>
-
-        <form method="post" asp-controller="Courses" asp-action="Delete" asp-route-id="@Model.Id">
-
-            <button class="btn btn-danger" type="submit">Delete the course</button>
-
-        </form>
-
-    </div>
-
 </div>
 
 <br />
