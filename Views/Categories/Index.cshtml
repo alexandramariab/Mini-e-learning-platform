@@ -1,9 +1,4 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-@{
-}
-@model IEnumerable<Category>
+﻿@model IEnumerable<Category>
 @{
     ViewData["Title"] = "Categories";
 }
@@ -35,6 +30,7 @@ else
                     <td class="text-center">@category.Courses.Count</td>
                     <td class="text-end">
                         <a asp-action="Edit" asp-route-id="@category.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@category.Id" class="btn btn-sm btn-outline-danger">Delete</a>
                     </td>
                 </tr>
             }

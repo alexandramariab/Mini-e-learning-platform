@@ -110,6 +110,53 @@ namespace MiniELearning.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // GET: /Categories/Delete/5  -> confirmation page
+        public async Task<IActionResult> Delete(int id)
+        {
+            var category = await _db.Categories
+                .Include(c => c.Courses)
+                .FirstOrDefaultAsync(c => c.Id == id);
+
+            if (category == null)
+            {
+                return NotFound();
+            }
+
+            return View(category);
+        }
+
+        // POST: /Categories/Delete/5  -> the actual deletion
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var category = await _db.Categories
+                .Include(c => c.Courses)
+                .FirstOrDefaultAsync(c => c.Id == id);
+
+            if (category == null)
+            {
+                TempData["ErrorMessage"] = "This category no longer exists.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            // 1. Save the data we need BEFORE deleting (afterwards it is gone from the database).
+            var categoryName = category.Name;
+            var courseCount = category.Courses.Count;
+            // TODO (stage 2): collect the image paths of the courses here.
+
+            // 2. Delete the category. Its courses are deleted in cascade (ON DELETE CASCADE).
+            _db.Categories.Remove(category);
+            await _db.SaveChangesAsync();
+
+            // TODO (stage 2): delete the image files from disk here.
+
+            TempData["SuccessMessage"] =
+                $"Category \"{categoryName}\" and its {courseCount} course(s) were deleted.";
+            return RedirectToAction(nameof(Index));
+        }
+
+
         // Verifică dacă mai există o categorie cu același nume (în afară de cea editată).
         private Task<bool> NameExistsAsync(string name, int excludeId = 0)
         {
