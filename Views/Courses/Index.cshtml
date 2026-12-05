@@ -1,0 +1,28 @@
+﻿@model IEnumerable<MiniELearning.Models.Course>
+@{
+    ViewBag.Title = "Courses";
+}
+
+<h2 class="text-center">View Courses</h2>
+<br />
+
+@* mesajul trimis prin TempData de acțiunile New, Edit și Delete
+   (citit în acțiunea Index și pus în ViewBag.Message) *@
+@if (ViewBag.Message != null)
+{
+    <h2 class="alert alert-success p-3 rounded-3 text-center mb-5">@ViewBag.Message</h2>
+}
+
+<div class="d-flex justify-content-center gap-2">
+    <a class="btn btn-outline-success" asp-controller="Courses" asp-action="Create">Add course</a>
+</div>
+
+<br />
+
+@foreach (var c in ViewBag.Courses)
+{
+    <div class="card mb-3"> 
+        <partial name="_CoursePeek" model="c" /> 
+    </div>
+    <br />
+}

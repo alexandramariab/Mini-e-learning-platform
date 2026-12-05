@@ -1,10 +1,11 @@
 ﻿//using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MiniELearning.Models
 {
-    public enum Level { AllLevels, Beginner, Intermediate, Advanced, Expert }
+    public enum Level {Beginner, Intermediate, Advanced}
 
     public enum Status { Pending, Approved, Rejected }
     public class Course
@@ -13,21 +14,23 @@ namespace MiniELearning.Models
         public int Id { get; set; }
 
         [Required(ErrorMessage = "The 'Title' field is Required.")]
+        [StringLength(100, ErrorMessage = "The 'Title' field cannot exceed 100 characters.")]
+        [MinLength(4, ErrorMessage ="The 'Title' field must be at least 5 characters long. Please avoid using acronyms.")]
         public string Title { get; set; } = string.Empty;
 
 
         [Required(ErrorMessage = "The 'Description' field is Required.")]
+        [MinLength(30, ErrorMessage = "Please write at least 30 characters to help students understand what they will learn.")]
         public string Description { get; set; } = string.Empty;
 
 
-        ///de vazut cum functioneaza upload photo si daca e de ajuns un string
-
-        //[Required(ErrorMessage = "The 'Description' field is Required.")]
-        //public string ImagePath {  get; set; } = string.Empty;
+        public string? ImagePath {  get; set; } = string.Empty;
 
 
+        [Display(Name = "Maximum Enrollments")]
         [Required(ErrorMessage = "Please enter the maximum number of students.")]
-        public int MaxEnrollments { get; set; }
+        [Range(1,1000, ErrorMessage = "Please enter a number between 1 and 1,000.")]
+        public int? MaxEnrollments { get; set; }
 
 
 
@@ -36,7 +39,7 @@ namespace MiniELearning.Models
 
 
         [Required(ErrorMessage = "Please select the level of the course.")]
-        public Level Level { get; set; }
+        public Level? Level { get; set; }
 
 
         public Status Status { get; set; } = Status.Pending;
@@ -50,10 +53,15 @@ namespace MiniELearning.Models
 
         //cheia straina
         [Required(ErrorMessage = "Please select the category of the course.")]
-        public int CategoryId {  get; set; }
+        public int? CategoryId {  get; set; }
 
         //prop de navigare
-        public virtual Category Category { get; set; } = null!;
+        public virtual Category? Category { get; set; } = null!;
+
+        //pt dropdown din forms
+        [NotMapped]
+        public IEnumerable<SelectListItem> CategoryList { get; set; } = Enumerable.Empty<SelectListItem>();
+
 
     }
 }
