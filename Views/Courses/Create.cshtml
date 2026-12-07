@@ -1,5 +1,5 @@
-﻿@model MiniELearning.Models.Course
-
+﻿@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model MiniELearning.Models.Course
 @{
     ViewBag.Title = "";
 }
@@ -11,53 +11,47 @@
 <div class="container mt-5">
     <div class="row">
         <div class="col-6 offset-3">
-            <form method="post" action="/Courses/Create" enctype="multipart/form-data">
+            <form method="post" asp-action="Create" asp-controller="Courses" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
-                @Html.LabelFor(m => m.Title, "Course title", new { @class = "form-label" })
+                <label asp-for="Title" class="form-label">Course title</label>
                 <br />
-                @Html.TextBoxFor(m => m.Title, new { @class = "form-control" })
-                @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger" })
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
                 <br /><br />
 
-                @Html.LabelFor(m => m.Description, "Course description", new { @class = "form-label" })
+                <label asp-for="Description" class="form-label">Course description</label>
                 <br />
-                @Html.TextAreaFor(m => m.Description, new { @class = "form-control" })
-                @Html.ValidationMessageFor(m => m.Description, "", new { @class = "text-danger" })
-                <br /><br />
-                @{
-                @Html.Label("ImagePath", "Course image", new { @class = "form-label" })
-                <br />
-                <input type="file" name="ImageFile" class="form-control" />
-                <br /><br />
-                }
-
-                @Html.LabelFor(m => m.MaxEnrollments, "Maximum Enrollments", new { @class = "form-label" })
-                <br />
-                @Html.TextBoxFor(m => m.MaxEnrollments, new { @class = "form-control" })
-                @Html.ValidationMessageFor(m => m.MaxEnrollments, "", new { @class = "text-danger" })
+                <textarea asp-for="Description" class="form-control"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
                 <br /><br />
 
-                <label class="form-label">Select the level</label>
-                @Html.DropDownListFor(
-                    m => m.Level,                                    
-                    Html.GetEnumSelectList<MiniELearning.Models.Level>(), 
-                    "Please select a level",
-                    new { @class = "form-control" }
-                )
-                @Html.ValidationMessageFor(m => m.Level, "", new { @class = "text-danger" })
+                <label for="ImageFile" class="form-label">Course image</label>
+                <br />
+                <input type="file" id="ImageFile" name="ImageFile" class="form-control" />
+                <span asp-validation-for="ImagePath" class="text-danger"></span>
                 <br /><br />
 
-                <label class="form-label">Select the course category</label>
-                @Html.DropDownListFor(
-                    m => m.CategoryId,
-                    new SelectList(Model.CategoryList, "Value", "Text"),
-                    "Please select a category", 
-                    new { @class = "form-select" }
-                )
-                @Html.ValidationMessageFor(m => m.CategoryId, "", new { @class = "text-danger" })
-                 <br /><br />
+                <label asp-for="MaxEnrollments" class="form-label">Maximum Enrollments</label>
+                <br />
+                <input asp-for="MaxEnrollments" class="form-control" />
+                <span asp-validation-for="MaxEnrollments" class="text-danger"></span>
+                <br /><br />
+
+                <label asp-for="Level" class="form-label">Select the level</label>
+                <select asp-for="Level" asp-items="Html.GetEnumSelectList<MiniELearning.Models.Level>()" class="form-control">
+                    <option value="">Please select a level</option>
+                </select>
+                <span asp-validation-for="Level" class="text-danger"></span>
+                <br /><br />
+
+                <label asp-for="CategoryId" class="form-label">Select the course category</label>
+                <select asp-for="CategoryId" asp-items="Model.CategoryList" class="form-select">
+                    <option value="">Please select a category</option>
+                </select>
+                <span asp-validation-for="CategoryId" class="text-danger"></span>
+                <br /><br />
 
                 <button class="btn btn-success" type="submit">Add Course</button>
             </form>
