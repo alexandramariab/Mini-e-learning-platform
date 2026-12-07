@@ -81,6 +81,7 @@ namespace MiniELearning.Controllers
                         course.CategoryList = await GetAllCategories();
                         return View(course);
                     }
+
                     // Verificăm dimensiunea fișierului (maximum 10 MB)
                     if (Image.Length > 10 * 1024 * 1024)
                     {
@@ -88,6 +89,7 @@ namespace MiniELearning.Controllers
                         course.CategoryList = await GetAllCategories();
                         return View(course);
                     }
+
                     // Numele fișierului salvat este generat de aplicație (Guid + extensia verificată).
                     // Numele trimis de browser (Image.FileName) nu se folosește în cale: ar putea suprascrie
                     // un fișier existent sau ar putea conține „../”.
