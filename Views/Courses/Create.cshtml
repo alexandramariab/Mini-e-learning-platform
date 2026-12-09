@@ -4,51 +4,57 @@
     ViewBag.Title = "Create Course";
 }
 
-<h2 class="text-center mt-5">Add a course</h2>
+<h2 class="text-center mt-5">Add a brand new course!</h2>
 
 <br />
 
-<div class="container mt-5">
+<div class="container-fluid px-1 px-md-3 mt-4">
     <div class="row">
         <div class="col-6 offset-3">
             <form method="post" asp-action="Create" asp-controller="Courses" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
-                <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
-                <label asp-for="Title" class="form-label">Course title</label>
+                <label asp-for="Title" class="form-label"><b>Course title</b></label>
                 <br />
-                <input asp-for="Title" class="form-control" />
+                <input asp-for="Title" class="form-control" placeholder="Friendly title helps students spot your course at a glance." />
                 <span asp-validation-for="Title" class="text-danger"></span>
                 <br /><br />
 
-                <label asp-for="Description" class="form-label">Course description</label>
+                <label asp-for="Description" class="form-label"><b>Course description</b></label>
+                <div class="form-text text-muted">Paint a lively, inviting picture of what learners will discover and build together.</div>
                 <br />
                 <textarea asp-for="Description" class="form-control"></textarea>
                 <span asp-validation-for="Description" class="text-danger"></span>
                 <br /><br />
 
-                <label for="ImageFile" class="form-label">Course image</label>
+                <label for="ImageFile" class="form-label"><b>Course background image</b></label>
+                <div class="form-text text-muted">Optional background picture - keep it simple and true to the course to set a cozy, welcoming mood for students. You can always add or change one later!</div>
                 <br />
                 <input type="file" id="ImageFile" name="Image" class="form-control" />
                 <span asp-validation-for="ImagePath" class="text-danger"></span>
-                <br /><br />
+                <br /><br /><br>
 
-                <label asp-for="MaxEnrollments" class="form-label">Maximum Enrollments</label>
+                <label asp-for="MaxEnrollments" class="form-label"><b>Maximum Enrollments</b></label>
+                <div class="form-text text-muted">Pick a comfortable seat count so your classroom feels lively yet manageable.</div>
                 <br />
                 <input asp-for="MaxEnrollments" class="form-control" />
                 <span asp-validation-for="MaxEnrollments" class="text-danger"></span>
                 <br /><br />
 
-                <label asp-for="Level" class="form-label">Select the level</label>
+                <label asp-for="Level" class="form-label"><b>Select the level</b></label>
+                <div class="form-text text-muted">Let newcomers and seasoned explorers know where this adventure begins.</div>
+                <br />
                 <select asp-for="Level" asp-items="Html.GetEnumSelectList<MiniELearning.Models.Level>()" class="form-control">
-                    <option value="">Please select a level</option>
+                    <option value="">...</option>
                 </select>
                 <span asp-validation-for="Level" class="text-danger"></span>
                 <br /><br />
 
-                <label asp-for="CategoryId" class="form-label">Select the course category</label>
+                <label asp-for="CategoryId" class="form-label"><b>Select the course category</b></label>
+                <div class="form-text text-muted">Tuck your course into the shelf where curious minds will naturally look for it.</div>
+                <br/>
                 <select asp-for="CategoryId" asp-items="Model.CategoryList" class="form-select">
-                    <option value="">Please select a category</option>
+                    <option value="">...</option>
                 </select>
                 <span asp-validation-for="CategoryId" class="text-danger"></span>
                 <br /><br />

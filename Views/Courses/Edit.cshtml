@@ -1,7 +1,7 @@
 ﻿@model MiniELearning.Models.Course
 
 @{
-    ViewBag.Title = "";
+    ViewBag.Title = "Edit a course";
 }
 
 <h2 class="text-center mt-5">Edit course settings</h2>
@@ -11,41 +11,56 @@
 <div class="container mt-5">
     <div class="row">
         <div class="col-md-6 offset-3">
-            <form method="post" action="/Courses/Edit/@Model.Id">
-                @Html.Label("Title", "Course Title")
+            <form method="post" asp-action="Edit" asp-controller="Courses" asp-route-id="@Model.Id" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+
+                <label asp-for="Title" class="form-label"><b>Course title</b></label>
                 <br />
-                @Html.EditorFor(m => m.Title, new { htmlAttributes = new { @class = "form-control" } })
+                <input asp-for="Title" class="form-control" placeholder="Friendly title helps students spot your course at a glance." />
+                <span asp-validation-for="Title" class="text-danger"></span>
                 <br /><br />
 
-                @Html.Label("Description", "Course description")
+                <label asp-for="Description" class="form-label"><b>Course description</b></label>
+                <div class="form-text text-muted">Paint a lively, inviting picture of what learners will discover and build together.</div>
                 <br />
-                @Html.EditorFor(m =>m.Description, new { htmlAttributes = new { @class = "form-control" } })
+                <textarea asp-for="Description" rows="5" class="form-control"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
                 <br /><br />
 
-                @Html.LabelFor(m => m.MaxEnrollments, "Maximum Enrollments")
+                <label for="ImageFile" class="form-label"><b>Course background image</b></label>
+                <div class="form-text text-muted">You can modify or add a background picture - keep it simple and true to the course to set a cozy, welcoming mood for students.</div>
                 <br />
-                @Html.EditorFor(m => m.MaxEnrollments, new { htmlAttributes = new { @class = "form-control" } })
+                <input type="file" id="ImageFile" name="Image" class="form-control" />
+                <span asp-validation-for="ImagePath" class="text-danger"></span>
+                <br /><br /><br />
+
+                <label asp-for="MaxEnrollments" class="form-label"><b>Maximum Enrollments</b></label>
+                <div class="form-text text-muted">Edit the seat count so your classroom feels lively yet manageable.</div>
+                <br />
+                <input asp-for="MaxEnrollments" class="form-control" />
+                <span asp-validation-for="MaxEnrollments" class="text-danger"></span>
                 <br /><br />
 
-                 <label>Select the level</label>
-                 <br />
-                 @Html.DropDownListFor(
-                    m => m.Level,                                    
-                    Html.GetEnumSelectList<MiniELearning.Models.Level>(), 
-                    "select",
-                    new { @class = "form-control" }               
-                 )
+                <label asp-for="Level" class="form-label"><b>Select the level</b></label>
+                <div class="form-text text-muted">Adjust the level so it matches the right stage for learners.</div>
+                <br />
+                <select asp-for="Level" asp-items="Html.GetEnumSelectList<MiniELearning.Models.Level>()" class="form-select">
+                    <option value="">...</option>
+                </select>
+                <span asp-validation-for="Level" class="text-danger"></span>
                 <br /><br />
 
-                <label>Select the category</label>
-                @Html.DropDownListFor(
-                        m => m.CategoryId,
-                        new SelectList(Model.CategoryList, "Value", "Text"),
-                        "select", new { @class = "form-select" })
+                <label asp-for="CategoryId" class="form-label"><b>Select the course category</b></label>
+                <div class="form-text text-muted">Switch the category if another shelf fits the updated course better.</div>
+                <br />
+                <select asp-for="CategoryId" asp-items="Model.CategoryList" class="form-select">
+                    <option value="">...</option>
+                </select>
+                <span asp-validation-for="CategoryId" class="text-danger"></span>
                 <br /><br />
 
                 <button class="btn btn-sm btn-success" type="submit">Edit the course</button>
-
             </form>
 
         </div>
