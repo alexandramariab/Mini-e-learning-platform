@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MiniELearning.Data;
 using MiniELearning.Models;
 using System.Diagnostics;
 
@@ -6,9 +8,23 @@ namespace MiniELearning.Controllers
 {
     public class HomeController : Controller
     {
-        public IActionResult Index()
+        private readonly ApplicationDbContext db;
+
+        private readonly IWebHostEnvironment _env;
+
+        public HomeController(ApplicationDbContext context, IWebHostEnvironment env)
         {
-            return View();
+            db = context;
+            _env = env;
+
+        }
+        public async Task<IActionResult> Index()
+        {
+            var query = db.Courses.Include(c => c.Category)
+                                  .OrderBy(c => c.Title);
+            var courses = await query.ToListAsync();
+
+            return View(courses);
         }
 
         public IActionResult Privacy()

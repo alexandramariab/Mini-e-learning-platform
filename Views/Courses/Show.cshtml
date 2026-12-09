@@ -1,7 +1,7 @@
 ﻿@model MiniELearning.Models.Course
 
 @{
-    ViewBag.Title = "Model.Title";
+    ViewBag.Title = "Courses";
 }
 
 <div class="container my-5" style="max-width: 1200px; font-family: 'Inter', system-ui, -apple-system, sans-serif;">
@@ -56,8 +56,6 @@
                 </div>
             </div>
 
-            <hr class="text-muted opacity-25 my-4" />
-
             <!-- Butonul de editare și ștergere de la final -->
             <div class="d-flex flex-row justify-content-between align-items-center">
                 <a asp-controller="Courses" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-success px-4 py-2">
@@ -104,10 +102,70 @@
                     </div>
                 </div>
             </div>
+            <br /><br />
 
+            <!-- Card secundar: Lecțiile cursului -->
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                    <h5 class="text-muted fw-semibold mb-0 text-uppercase fs-6" style="letter-spacing: 0.5px;">
+                        Course lessons
+                    </h5>
+                    <span class="badge bg-light text-secondary border rounded-pill px-3 py-2 fw-normal">
+                        2 lessons
+                    </span>
+                </div>
+
+                <div class="accordion accordion-flush" id="lessonsAccordion">
+                    <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
+                        <h2 class="accordion-header" id="headingOne">
+                            <button class="accordion-button py-3 px-4 fs-6 fw-semibold text-dark bg-white"
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#collapseOne"
+                                    aria-expanded="true"
+                                    aria-controls="collapseOne">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle me-3 px-2.5 py-1 rounded-pill">
+                                    Lesson 01
+                                </span>
+                                Introduction to C# Basics
+                            </button>
+                        </h2>
+                        <div id="collapseOne"
+                             class="accordion-collapse collapse show"
+                             aria-labelledby="headingOne"
+                             data-bs-parent="#lessonsAccordion">
+                            <div class="accordion-body px-4 py-3 text-secondary border-top" style="line-height: 1.7;">
+                                Conținutul și descrierea lecției...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item border rounded-3 overflow-hidden">
+                        <h2 class="accordion-header" id="headingTwo">
+                            <button class="accordion-button collapsed py-3 px-4 fs-6 fw-semibold text-dark bg-white"
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#collapseTwo"
+                                    aria-expanded="false"
+                                    aria-controls="collapseTwo">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle me-3 px-2.5 py-1 rounded-pill">
+                                    Lesson 02
+                                </span>
+                                Titlul celei de-a doua lecții
+                            </button>
+                        </h2>
+                        <div id="collapseTwo"
+                             class="accordion-collapse collapse"
+                             aria-labelledby="headingTwo"
+                             data-bs-parent="#lessonsAccordion">
+                            <div class="accordion-body px-4 py-3 text-secondary border-top" style="line-height: 1.7;">
+                                Conținutul celei de-a doua lecții...
+                            </div>
+                        </div>
+                    </div>
+                </div>
         </div>
     </div>
 </div>
 
-<br />
-<br />
+

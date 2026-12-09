@@ -1,8 +1,27 @@
-﻿@{
+﻿@model IEnumerable<MiniELearning.Models.Course>
+@using MiniELearning.Models
+@{
     ViewData["Title"] = "Home Page";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<h2 class="text-center">Our selected courses</h2>
+<br />
+
+@{
+    var approvedCourses = Model?.Where(c => c.Status == Status.Approved).ToList() ?? new List<Course>();
+}
+
+@if (approvedCourses.Any())
+{
+    @foreach (var c in approvedCourses)
+    {
+            <div class="card mb-3">
+                <partial name="_CoursePeek" model="c" />
+            </div>
+            <br />
+    }
+}
+else
+{
+    <p class="text-center text-muted">No approved courses available yet.</p>
+}
