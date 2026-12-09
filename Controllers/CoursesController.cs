@@ -30,9 +30,9 @@ namespace MiniELearning.Controllers
             var courses = await query.ToListAsync();
 
             ViewBag.Courses = courses;
-            if (TempData.ContainsKey("SuccessMessage"))
+            if (TempData.ContainsKey("message"))
             {
-                ViewBag.Message = TempData["SuccessMessage"];
+                ViewBag.Message = TempData["message"];
             }
 
             return View();
@@ -66,6 +66,8 @@ namespace MiniELearning.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Course course, IFormFile? Image)
         {
+            const string defaultImagePath = "/images/espresso.jpg";
+
             try
             {
                 if (Image != null && Image.Length > 0)
@@ -77,7 +79,7 @@ namespace MiniELearning.Controllers
 
                     if (!allowedExtensions.Contains(fileExtension))
                     {
-                        ModelState.AddModelError("Image", "The file should be an image (jpg, jpeg, png, gif).");
+                        ModelState.AddModelError("ImagePath", "The file should be an image (jpg, jpeg, png, gif).");
                         course.CategoryList = await GetAllCategories();
                         return View(course);
                     }
@@ -85,7 +87,7 @@ namespace MiniELearning.Controllers
                     // Verificăm dimensiunea fișierului (maximum 10 MB)
                     if (Image.Length > 10 * 1024 * 1024)
                     {
-                        ModelState.AddModelError("Image", "The file cannot exceed 10 MB.");
+                        ModelState.AddModelError("ImagePath", "The file cannot exceed 10 MB.");
                         course.CategoryList = await GetAllCategories();
                         return View(course);
                     }
@@ -107,16 +109,19 @@ namespace MiniELearning.Controllers
                     ModelState.Remove(nameof(course.ImagePath));
                     course.ImagePath = databaseFileName;
                 }
+                else if (string.IsNullOrWhiteSpace(course.ImagePath))
+                {
+                    course.ImagePath = defaultImagePath;
+                    ModelState.Remove(nameof(course.ImagePath));
+                }
 
                 if (TryValidateModel(course))
                 {
-                    // Adăugare curs
                     db.Courses.Add(course);
                     await db.SaveChangesAsync();
                     TempData["message"] = "The course was added successfully.";
                     TempData["messageType"] = "alert-success";
-                    // Redirecționare după succes
-                    return RedirectToAction("Index", "Courses");
+                    return RedirectToAction("Show", "Courses", new { id = course.Id});
                 }
                 course.CategoryList = await GetAllCategories();
                 return View(course);
@@ -164,7 +169,8 @@ namespace MiniELearning.Controllers
                 c.CategoryId = requestCourse.CategoryId;
 
                 await db.SaveChangesAsync();
-                TempData["SuccessMessage"] = "The course was edited succesfully.";
+                TempData["message"] = "The course was edited succesfully.";
+                TempData["messageType"] = "alert-success";
                 return RedirectToAction("Index");
             }
             catch (Exception)
@@ -176,17 +182,47 @@ namespace MiniELearning.Controllers
 
         public async Task<IActionResult> Delete(int id)
         {
-            Course? c = await db.Courses.FindAsync(id);
+            const string defaultImagePath = "/images/espresso.jpg";
 
+            Course? c = await db.Courses.FindAsync(id);
             if (c is null)
             {
                 return NotFound();
             }
 
+            if (!string.IsNullOrWhiteSpace(c.ImagePath))
+            {
+                var normalizedDbPath = c.ImagePath.Trim().Replace('\\', '/');
+                var normalizedDefaultPath = defaultImagePath.Trim().Replace('\\', '/');
+
+                bool isDefaultImage =
+                    string.Equals(normalizedDbPath, normalizedDefaultPath, StringComparison.OrdinalIgnoreCase) ||
+                    normalizedDbPath.EndsWith(normalizedDefaultPath, StringComparison.OrdinalIgnoreCase);
+
+                if (!isDefaultImage)
+                {
+                    var imagesRoot = Path.GetFullPath(Path.Combine(_env.WebRootPath, "images"));
+                    var relativePath = normalizedDbPath.TrimStart('/');
+                    var candidatePath = Path.GetFullPath(Path.Combine(_env.WebRootPath, relativePath));
+
+                    // Verificăm că fișierul se află efectiv în wwwroot/images înainte de ștergere
+                    bool isInsideImagesFolder =
+                        candidatePath.StartsWith(imagesRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(candidatePath, imagesRoot, StringComparison.OrdinalIgnoreCase);
+
+                    if (isInsideImagesFolder && System.IO.File.Exists(candidatePath))
+                    {
+                        System.IO.File.Delete(candidatePath);
+                    }
+                }
+            }
+
             db.Courses.Remove(c);
             await db.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Course deleted succesfully.";
-            return RedirectToAction("Index");
+
+            TempData["message"] = "The course was deleted successfully.";
+            TempData["messageType"] = "alert-success";
+            return RedirectToAction("Index", "Courses");
         }
 
         [NonAction]

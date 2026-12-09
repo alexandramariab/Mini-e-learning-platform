@@ -12,7 +12,7 @@
         <!-- Partea de sus: Imagine orizontală cu titlul centrat și suprapus -->
         <div class="position-relative" style="height: 300px;">
             <img class="w-100 h-100"
-                 src="@(!string.IsNullOrEmpty(Model.ImagePath) ? Model.ImagePath : "https://images.unsplash.com/photo-1634655511368-6cd7213719f4?q=80&w=536&auto=format&fit=crop")"
+                 src="@(!string.IsNullOrEmpty(Model.ImagePath) ? Model.ImagePath : "/images/espresso.jpg")"
                  alt="@Model.Title"
                  style="object-fit: cover; filter: brightness(0.45);">
 
@@ -64,11 +64,45 @@
                     <i class="bi bi-pencil-square me-1"></i> Edit the course
                 </a>
 
-                <form method="post" asp-controller="Courses" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
-                    <button class="btn btn-danger px-4 py-2" type="submit" onclick="return confirm('Sigur doriți să ștergeți acest curs?');">
-                        <i class="bi bi-trash me-1"></i> Delete the course
-                    </button>
-                </form>
+                @{
+                    var modalId = $"deleteModal-{Model.Id}";
+                }
+
+                <!-- Butonul care deschide popup-ul -->
+                <button type="button"
+                        class="btn btn-danger px-4 py-2"
+                        data-bs-toggle="modal"
+                        data-bs-target="#@modalId"
+                        data-toggle="modal"
+                        data-target="#@modalId">
+                    <i class="bi bi-trash me-1"></i> Delete the course
+                </button>
+
+                <!-- Modal -->
+                <div class="modal fade" id="@modalId" tabindex="-1" role="dialog" aria-labelledby="@($"{modalId}-label")" aria-hidden="true">
+                    <div class="modal-dialog" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="@($"{modalId}-label")">Confirm deletion</h5>
+                                <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close">
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                Are you sure you want to delete <strong>@Model.Title</strong>? This action cannot be undone.
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+
+                                <form method="post" asp-controller="Courses" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="bi bi-trash me-1"></i> Yes, delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
         </div>
