@@ -18,11 +18,27 @@ namespace MiniELearning.Controllers
             _env = env;
 
         }
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page=1)
         {
+            const int pageSize = 1;
+            if (page < 1) page = 1;
+
             var query = db.Courses.Include(c => c.Category)
-                                  .OrderBy(c => c.Title);
-            var courses = await query.ToListAsync();
+                                    .Where(c => c.Status == Status.Approved)
+                                    .OrderBy(c => c.Title);
+
+            var totalCount = await query.CountAsync();
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+            if (totalPages > 0 && page > totalPages)
+                page = totalPages;
+
+            var courses = await query.Skip((page-1)*pageSize)
+                                      .Take(pageSize)
+                                      .ToListAsync();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
 
             return View(courses);
         }
