@@ -1,4 +1,6 @@
 ﻿@model MiniELearning.Models.Course
+@using System.Text.RegularExpressions
+@using MiniELearning.Models
 
 @{
     ViewBag.Title = "Courses";
@@ -104,66 +106,112 @@
             </div>
             <br /><br />
 
-            <!-- Card secundar: Lecțiile cursului -->
-
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-                    <h5 class="text-muted fw-semibold mb-0 text-uppercase fs-6" style="letter-spacing: 0.5px;">
-                        Course lessons
-                    </h5>
-                    <span class="badge bg-light text-secondary border rounded-pill px-3 py-2 fw-normal">
-                        2 lessons
-                    </span>
-                </div>
+            
+            <!-- LECTII -->
+            @if (Model.Lessons != null && Model.Lessons.Any())
+            {
+                var orderedLessons = Model.Lessons.OrderBy(l => l.OrdNum).ToList();
 
                 <div class="accordion accordion-flush" id="lessonsAccordion">
-                    <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
-                        <h2 class="accordion-header" id="headingOne">
-                            <button class="accordion-button py-3 px-4 fs-6 fw-semibold text-dark bg-white"
-                                    type="button"
-                                    data-bs-toggle="collapse"
-                                    data-bs-target="#collapseOne"
-                                    aria-expanded="true"
-                                    aria-controls="collapseOne">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle me-3 px-2.5 py-1 rounded-pill">
-                                    Lesson 01
-                                </span>
-                                Introduction to C# Basics
-                            </button>
-                        </h2>
-                        <div id="collapseOne"
-                             class="accordion-collapse collapse show"
-                             aria-labelledby="headingOne"
-                             data-bs-parent="#lessonsAccordion">
-                            <div class="accordion-body px-4 py-3 text-secondary border-top" style="line-height: 1.7;">
-                                Conținutul și descrierea lecției...
-                            </div>
-                        </div>
-                    </div>
+                    @for (int i = 0; i < orderedLessons.Count; i++)
+                    {
+                        var lesson = orderedLessons[i];
+                        var headingId = $"heading-{lesson.Id}";
+                        var collapseId = $"collapse-{lesson.Id}";
 
-                    <div class="accordion-item border rounded-3 overflow-hidden">
-                        <h2 class="accordion-header" id="headingTwo">
-                            <button class="accordion-button collapsed py-3 px-4 fs-6 fw-semibold text-dark bg-white"
-                                    type="button"
-                                    data-bs-toggle="collapse"
-                                    data-bs-target="#collapseTwo"
-                                    aria-expanded="false"
-                                    aria-controls="collapseTwo">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle me-3 px-2.5 py-1 rounded-pill">
-                                    Lesson 02
-                                </span>
-                                Titlul celei de-a doua lecții
-                            </button>
-                        </h2>
-                        <div id="collapseTwo"
-                             class="accordion-collapse collapse"
-                             aria-labelledby="headingTwo"
-                             data-bs-parent="#lessonsAccordion">
-                            <div class="accordion-body px-4 py-3 text-secondary border-top" style="line-height: 1.7;">
-                                Conținutul celei de-a doua lecții...
+                        // 1. Extrage primul bloc de text și elimină tag-urile HTML
+                        var firstTextBlock = lesson.Blocks?
+                            .Where(b => b.Type == LessonBlockType.Text && !string.IsNullOrWhiteSpace(b.TextContent))
+                            .OrderBy(b => b.Order)
+                            .FirstOrDefault();
+
+                        var plainPreview = firstTextBlock != null
+                            ? Regex.Replace(firstTextBlock.TextContent!, "<.*?>", " ").Trim()
+                            : string.Empty;
+
+                        if (plainPreview.Length > 180)
+                        {
+                            plainPreview = plainPreview.Substring(0, 180).TrimEnd() + "...";
+                        }
+
+                        // 2. Numără blocurile media pentru etichete rezumative
+                        int imagesCount = lesson.Blocks?.Count(b => b.Type == LessonBlockType.Image) ?? 0;
+                        int videosCount = lesson.Blocks?.Count(b => b.Type == LessonBlockType.Video) ?? 0;
+
+                        <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
+                            <h2 class="accordion-header d-flex align-items-center justify-content-between bg-white px-4 py-3" id="@headingId">
+                                <div class="d-flex align-items-center flex-wrap me-2">
+                                    <a asp-controller="Lessons"
+                                       asp-action="Show"
+                                       asp-route-id="@lesson.Id"
+                                       class="btn btn-sm bg-primary-subtle text-primary border border-primary-subtle me-3 px-3 rounded-pill">
+                                        Lesson @lesson.OrdNum.ToString("00")
+                                    </a>
+
+                                    <a asp-controller="Lessons"
+                                       asp-action="Show"
+                                       asp-route-id="@lesson.Id"
+                                       class="text-decoration-none text-dark fs-6 fw-semibold">
+                                        @lesson.Title
+                                    </a>
+                                </div>
+
+                                <button class="btn btn-sm btn-outline-secondary collapsed"
+                                        type="button"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#@collapseId"
+                                        aria-expanded="false"
+                                        aria-controls="@collapseId">
+                                    Preview
+                                </button>
+                            </h2>
+
+                            <div id="@collapseId"
+                                 class="accordion-collapse collapse"
+                                 aria-labelledby="@headingId"
+                                 data-bs-parent="#lessonsAccordion">
+                                <div class="accordion-body px-4 py-3 text-secondary border-top" style="line-height: 1.7;">
+                                    @* Etichete rezumative *@
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        @if (!string.IsNullOrEmpty(plainPreview))
+                                        {
+                                            <span class="badge bg-light text-dark border fw-normal">
+                                                <i class="bi bi-file-text me-1 text-primary"></i> Reading
+                                            </span>
+                                        }
+                                        @if (imagesCount > 0)
+                                        {
+                                            <span class="badge bg-light text-dark border fw-normal">
+                                                <i class="bi bi-image me-1 text-success"></i> @imagesCount @(imagesCount == 1 ? "image" : "images")
+                                            </span>
+                                        }
+                                        @if (videosCount > 0)
+                                        {
+                                            <span class="badge bg-light text-dark border fw-normal">
+                                                <i class="bi bi-play-circle me-1 text-danger"></i> @videosCount @(videosCount == 1 ? "video" : "videos")
+                                            </span>
+                                        }
+                                    </div>
+
+                                    @* Preview din primul bloc de text *@
+                                    @if (!string.IsNullOrEmpty(plainPreview))
+                                    {
+                                        <p class="mb-0">@plainPreview</p>
+                                    }
+                                    else
+                                    {
+                                        <p class="mb-0 fst-italic text-muted">No text summary available for this lesson.</p>
+                                    }
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    }
                 </div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">No lessons added to this course yet.</p>
+            }
         </div>
     </div>
 </div>

@@ -1,5 +1,4 @@
-﻿//using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.AspNetCore.Mvc.Rendering;
+﻿using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -62,6 +61,8 @@ namespace MiniELearning.Models
         [NotMapped]
         public IEnumerable<SelectListItem> CategoryList { get; set; } = Enumerable.Empty<SelectListItem>();
 
-
+        
+        //lista de lectii corespunzatoare
+        public ICollection<Lesson> Lessons { get; set; } = new List<Lesson>();
     }
 }

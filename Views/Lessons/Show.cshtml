@@ -1,0 +1,124 @@
+﻿@model MiniELearning.Models.Lesson
+@using MiniELearning.Models
+@using System.Text.RegularExpressions
+
+@{
+    ViewData["Title"] = Model.Title;
+    var orderedBlocks = Model.Blocks?.OrderBy(b => b.Order).ToList() ?? new List<LessonBlock>();
+
+    // Helper local pentru conversia link-urilor YouTube (watch?v=..., youtu.be/..., shorts/...) în URL /embed/
+    string? ToYouTubeEmbedUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+
+        var match = Regex.Match(
+            url.Trim(),
+            @"(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})"
+        );
+
+        return match.Success ? $"https://www.youtube.com/embed/{match.Groups[1].Value}" : null;
+    }
+}
+
+<div class="container py-4" style="max-width: 900px;">
+    @* Navigație înapoi către curs *@
+    <div class="mb-3">
+        <a asp-controller="Courses"
+           asp-action="Show"
+           asp-route-id="@Model.CourseId"
+           class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            &larr; Back to @(Model.Course?.Title ?? "Course")
+        </a>
+    </div>
+
+    @* Antetul lecției *@
+    <div class="mb-4 pb-3 border-bottom">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill mb-2">
+            Lesson @Model.OrdNum.ToString("00")
+        </span>
+        <h1 class="h2 fw-bold mb-0">@Model.Title</h1>
+    </div>
+
+    @* Randarea blocurilor în ordinea lor *@
+    @if (orderedBlocks.Any())
+    {
+        <div class="d-flex flex-column gap-4">
+            @foreach (var block in orderedBlocks)
+            {
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-body p-4">
+                        @switch (block.Type)
+                        {
+                            case LessonBlockType.Text:
+                                if (!string.IsNullOrWhiteSpace(block.TextContent))
+                                {
+                                    @* @Html.Raw este necesar deoarece Quill salvează conținutul ca HTML *@
+                                    <div class="ql-snow">
+                                        <div class="ql-editor p-0" style="line-height: 1.75;">
+                                            @Html.Raw(block.TextContent)
+                                        </div>
+                                    </div>
+                                }
+                                break;
+
+                            case LessonBlockType.Image:
+                                if (!string.IsNullOrWhiteSpace(block.MediaPath))
+                                {
+                                    var imgSrc = block.MediaPath.StartsWith("/") || block.MediaPath.StartsWith("http")
+                                        ? block.MediaPath
+                                        : "/" + block.MediaPath.TrimStart('~', '/');
+
+                                    <div class="ratio ratio-16x9 rounded-3 overflow-hidden bg-light">
+                                        <img src="@imgSrc"
+                                             alt="@Model.Title - image block @block.Order"
+                                             class="w-100 h-100"
+                                             style="object-fit: cover;"
+                                             loading="lazy" />
+                                    </div>
+                                }
+                                break;
+
+                            case LessonBlockType.Video:
+                                var embedUrl = ToYouTubeEmbedUrl(block.EmbedURL);
+
+                                if (!string.IsNullOrEmpty(embedUrl))
+                                {
+                                    <div class="ratio ratio-16x9 rounded-3 overflow-hidden bg-dark">
+                                        <iframe src="@embedUrl"
+                                                title="@Model.Title - video @block.Order"
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                allowfullscreen
+                                                loading="lazy"
+                                                class="border-0"></iframe>
+                                    </div>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(block.MediaPath))
+                                {
+                                    var videoSrc = block.MediaPath.StartsWith("/") || block.MediaPath.StartsWith("http")
+                                        ? block.MediaPath
+                                        : "/" + block.MediaPath.TrimStart('~', '/');
+
+                                    <div class="ratio ratio-16x9 rounded-3 overflow-hidden bg-dark">
+                                        <video controls
+                                               preload="metadata"
+                                               class="w-100 h-100"
+                                               style="object-fit: cover;">
+                                            <source src="@videoSrc" />
+                                            Your browser does not support the video tag.
+                                        </video>
+                                    </div>
+                                }
+                                break;
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-light border text-muted">
+            This lesson has no content blocks yet.
+        </div>
+    }
+</div>

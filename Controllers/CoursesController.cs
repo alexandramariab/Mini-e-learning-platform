@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore; // Include(), ToListAsync(), FirstOrDefault
 using Microsoft.Identity.Client.Extensions.Msal;
 using MiniELearning.Data;
 using MiniELearning.Models;
-using MiniELearning.Services;
-using static System.Net.Mime.MediaTypeNames;
+//using MiniELearning.Services;
+//using static System.Net.Mime.MediaTypeNames;
 
 namespace MiniELearning.Controllers
 {
@@ -58,6 +58,7 @@ namespace MiniELearning.Controllers
         {
             Course? c = await db.Courses
                                 .Include(e => e.Category)
+                                .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
                                 .FirstOrDefaultAsync(c => c.Id==id);
             if (c is null)
             {
