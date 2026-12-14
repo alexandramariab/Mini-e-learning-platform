@@ -14,7 +14,7 @@ namespace MiniELearning.Controllers
             _db = db;
         }
 
-        // GET: /Categories
+        // get Categories
         public async Task<IActionResult> Index()
         {
             var categories = await _db.Categories
@@ -25,13 +25,13 @@ namespace MiniELearning.Controllers
             return View(categories);
         }
 
-        // GET: /Categories/Create
+        // get Create
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: /Categories/Create
+        // post Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name")] Category category)
@@ -50,7 +50,7 @@ namespace MiniELearning.Controllers
 
             _db.Categories.Add(category);
 
-            if (!await TrySaveAsync())
+            if (!await TrySaveAsync()) //incerc salvarea
             {
                 return View(category);
             }
@@ -59,7 +59,7 @@ namespace MiniELearning.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // GET: /Categories/Edit/5
+        // get Edit
         public async Task<IActionResult> Edit(int id)
         {
             var category = await _db.Categories.FindAsync(id);
@@ -71,7 +71,7 @@ namespace MiniELearning.Controllers
             return View(category);
         }
 
-        // POST: /Categories/Edit/5
+        // post Edit
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Name")] Category category)
@@ -110,7 +110,7 @@ namespace MiniELearning.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // GET: /Categories/Delete/5  -> confirmation page
+        // get Delete  pag confirmare
         public async Task<IActionResult> Delete(int id)
         {
             var category = await _db.Categories
@@ -125,7 +125,7 @@ namespace MiniELearning.Controllers
             return View(category);
         }
 
-        // POST: /Categories/Delete/5  -> the actual deletion
+        // post Delete  
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -140,16 +140,16 @@ namespace MiniELearning.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // 1. Save the data we need BEFORE deleting (afterwards it is gone from the database).
+            // salvam mai intai datele
             var categoryName = category.Name;
             var courseCount = category.Courses.Count;
-            // TODO (stage 2): collect the image paths of the courses here.
+            // TODO collect the image paths of the courses
 
-            // 2. Delete the category. Its courses are deleted in cascade (ON DELETE CASCADE).
+            // stergem categoria cu tot cu tote cursurile
             _db.Categories.Remove(category);
             await _db.SaveChangesAsync();
 
-            // TODO (stage 2): delete the image files from disk here.
+            // TODO delete the image files 
 
             TempData["SuccessMessage"] =
                 $"Category \"{categoryName}\" and its {courseCount} course(s) were deleted.";
@@ -157,14 +157,13 @@ namespace MiniELearning.Controllers
         }
 
 
-        // Verifică dacă mai există o categorie cu același nume (în afară de cea editată).
+        //dacă mai există o categorie cu același nume
         private Task<bool> NameExistsAsync(string name, int excludeId = 0)
         {
             return _db.Categories.AnyAsync(c => c.Name == name && c.Id != excludeId);
         }
 
-        // Plasă de siguranță: dacă două persoane salvează același nume în același moment,
-        // indexul unic din baza de date refuză a doua salvare.
+        // dacă două persoane salvează același nume în același moment, refuză a doua salvare
         private async Task<bool> TrySaveAsync()
         {
             try
