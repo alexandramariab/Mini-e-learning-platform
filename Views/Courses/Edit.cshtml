@@ -1,5 +1,5 @@
-﻿@model MiniELearning.Models.Course
-
+﻿@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model MiniELearning.Models.Course
 @{
     ViewBag.Title = "Edit a course";
 }
@@ -66,3 +66,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

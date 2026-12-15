@@ -1,13 +1,8 @@
-﻿using Azure;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering; // SelectListItem (lista pentru dropdown)
 using Microsoft.EntityFrameworkCore; // Include(), ToListAsync(), FirstOrDefaultAsync() etc.
-using Microsoft.Identity.Client.Extensions.Msal;
 using MiniELearning.Data;
 using MiniELearning.Models;
-//using MiniELearning.Services;
-//using static System.Net.Mime.MediaTypeNames;
 
 namespace MiniELearning.Controllers
 {
@@ -89,48 +84,23 @@ namespace MiniELearning.Controllers
             {
                 if (Image != null && Image.Length > 0)
                 {
-                    // Verificăm extensia
-                    var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+                    var validationError = ValidateImageFile(Image); //metoda helper
 
-                    var fileExtension = Path.GetExtension(Image.FileName).ToLowerInvariant();
-
-                    if (!allowedExtensions.Contains(fileExtension))
+                    if (validationError != null)
                     {
-                        ModelState.AddModelError("ImagePath", "The file should be an image (jpg, jpeg, png, gif).");
+                        ModelState.AddModelError("ImagePath", validationError);
                         course.CategoryList = await GetAllCategories();
                         return View(course);
                     }
 
-                    // Verificăm dimensiunea fișierului (maximum 10 MB)
-                    if (Image.Length > 10 * 1024 * 1024)
-                    {
-                        ModelState.AddModelError("ImagePath", "The file cannot exceed 10 MB.");
-                        course.CategoryList = await GetAllCategories();
-                        return View(course);
-                    }
-
-                    // Numele fișierului salvat este generat de aplicație (Guid + extensia verificată).
-                    // Numele trimis de browser (Image.FileName) nu se folosește în cale: ar putea suprascrie
-                    // un fișier existent sau ar putea conține „../”.
-                    var fileName = Guid.NewGuid().ToString() + fileExtension;
-
-                    // Cale stocare
-                    var storagePath = Path.Combine(_env.WebRootPath, "images", fileName);
-                    var databaseFileName = "/images/" + fileName;
-
-                    // Salvare fișier
-                    using (var fileStream = new FileStream(storagePath, FileMode.Create))
-                    {
-                        await Image.CopyToAsync(fileStream);
-                    }
-                    ModelState.Remove(nameof(course.ImagePath));
-                    course.ImagePath = databaseFileName;
+                    course.ImagePath = await SaveImageAsync(Image); //metoda helper
                 }
                 else if (string.IsNullOrWhiteSpace(course.ImagePath))
                 {
                     course.ImagePath = defaultImagePath;
-                    ModelState.Remove(nameof(course.ImagePath));
                 }
+
+                ModelState.Remove(nameof(course.ImagePath));
 
                 if (TryValidateModel(course))
                 {
@@ -166,7 +136,8 @@ namespace MiniELearning.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(int id, Course requestCourse)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, Course requestCourse, IFormFile? Image)
         {
             Course? c = await db.Courses
                                 .Include(e => e.Category)
@@ -175,6 +146,8 @@ namespace MiniELearning.Controllers
             {
                 return NotFound();
             }
+            const string defaultImagePath = "/images/espresso.jpg";
+
             try
             {
                 c.Title = requestCourse.Title;
@@ -185,18 +158,49 @@ namespace MiniELearning.Controllers
                 c.AdminFeedback = requestCourse.AdminFeedback;
                 c.CategoryId = requestCourse.CategoryId;
 
+                ModelState.Clear();
+
+                if (Image != null && Image.Length > 0)
+                {
+                    var validationError = ValidateImageFile(Image); //helper
+                    
+                    if (validationError != null)
+                    {
+                        ModelState.AddModelError("ImagePath", validationError);
+                        c.CategoryList = await GetAllCategories();
+                        return View(c);
+                    }
+
+                    c.ImagePath = await SaveImageAsync(Image); //helper
+                }
+                else if (string.IsNullOrWhiteSpace(c.ImagePath))
+                {
+                    c.ImagePath = defaultImagePath;
+                }
+
+                TryValidateModel(c);
+
+                if (!ModelState.IsValid)
+                {
+                    c.CategoryList = await GetAllCategories();
+                    return View(c);
+                }
+
                 await db.SaveChangesAsync();
                 TempData["message"] = "The course was edited succesfully.";
                 TempData["messageType"] = "alert-success";
                 return RedirectToAction("Index");
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                requestCourse.CategoryList = await GetAllCategories();
-                return View(requestCourse);
+                ModelState.AddModelError("", "A apărut o eroare la editarea cursului: " + e.Message);
+                c.CategoryList = await GetAllCategories();
+                return View(c);
             }
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
             const string defaultImagePath = "/images/espresso.jpg";
@@ -259,6 +263,40 @@ namespace MiniELearning.Controllers
                 });
             }
             return selectList;
+        }
+
+        private static string? ValidateImageFile(IFormFile image, long maxBytes = 10 * 1024 * 1024)
+        {
+            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+            var fileExtension = Path.GetExtension(image.FileName).ToLowerInvariant();
+
+            if (!allowedExtensions.Contains(fileExtension))
+            {
+                return "The file should be an image (jpg, jpeg, png, gif).";
+            }
+
+            if (image.Length > maxBytes)
+            {
+                var maxMb = maxBytes / (1024 * 1024);
+                return $"The file cannot exceed {maxMb} MB.";
+            }
+
+            return null;
+        }
+
+        private async Task<string> SaveImageAsync(IFormFile image)
+        {
+            var folderPath = Path.Combine(_env.WebRootPath, "images");
+            Directory.CreateDirectory(folderPath);
+
+            var fileExtension = Path.GetExtension(image.FileName).ToLowerInvariant();
+            var fileName = $"{Guid.NewGuid()}{fileExtension}";
+            var storagePath = Path.Combine(folderPath, fileName);
+
+            await using var fileStream = new FileStream(storagePath, FileMode.Create);
+            await image.CopyToAsync(fileStream);
+
+            return $"/images/{fileName}";
         }
     }
 }
