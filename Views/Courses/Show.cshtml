@@ -1,7 +1,9 @@
 ﻿@model MiniELearning.Models.Course
+@using System.Text.RegularExpressions
+@using MiniELearning.Models
 
 @{
-    ViewBag.Title = "Model.Title";
+    ViewBag.Title = "Courses";
 }
 
 <div class="container my-5" style="max-width: 1200px; font-family: 'Inter', system-ui, -apple-system, sans-serif;">
@@ -12,7 +14,7 @@
         <!-- Partea de sus: Imagine orizontală cu titlul centrat și suprapus -->
         <div class="position-relative" style="height: 300px;">
             <img class="w-100 h-100"
-                 src="@(!string.IsNullOrEmpty(Model.ImagePath) ? Model.ImagePath : "https://images.unsplash.com/photo-1634655511368-6cd7213719f4?q=80&w=536&auto=format&fit=crop")"
+                 src="@(!string.IsNullOrEmpty(Model.ImagePath) ? Model.ImagePath : "/images/espresso.jpg")"
                  alt="@Model.Title"
                  style="object-fit: cover; filter: brightness(0.45);">
 
@@ -56,24 +58,162 @@
                 </div>
             </div>
 
-            <hr class="text-muted opacity-25 my-4" />
-
             <!-- Butonul de editare și ștergere de la final -->
             <div class="d-flex flex-row justify-content-between align-items-center">
                 <a asp-controller="Courses" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-success px-4 py-2">
                     <i class="bi bi-pencil-square me-1"></i> Edit the course
                 </a>
 
-                <form method="post" asp-controller="Courses" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
-                    <button class="btn btn-danger px-4 py-2" type="submit" onclick="return confirm('Sigur doriți să ștergeți acest curs?');">
-                        <i class="bi bi-trash me-1"></i> Delete the course
-                    </button>
-                </form>
-            </div>
+                @{
+                    var modalId = $"deleteModal-{Model.Id}";
+                }
 
+                <!-- Butonul care deschide popup-ul -->
+                <button type="button"
+                        class="btn btn-danger px-4 py-2"
+                        data-bs-toggle="modal"
+                        data-bs-target="#@modalId"
+                        data-toggle="modal"
+                        data-target="#@modalId">
+                    <i class="bi bi-trash me-1"></i> Delete the course
+                </button>
+
+                <!-- Modal -->
+                <div class="modal fade" id="@modalId" tabindex="-1" role="dialog" aria-labelledby="@($"{modalId}-label")" aria-hidden="true">
+                    <div class="modal-dialog" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="@($"{modalId}-label")">Confirm deletion</h5>
+                                <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close">
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                Are you sure you want to delete <strong>@Model.Title</strong>? This action cannot be undone.
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+
+                                <form method="post" asp-controller="Courses" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="bi bi-trash me-1"></i> Yes, delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <br /><br />
+
+            
+            <!-- LECTII -->
+            @if (Model.Lessons != null && Model.Lessons.Any())
+            {
+                var orderedLessons = Model.Lessons.OrderBy(l => l.OrdNum).ToList();
+
+                <div class="accordion accordion-flush" id="lessonsAccordion">
+                    @for (int i = 0; i < orderedLessons.Count; i++)
+                    {
+                        var lesson = orderedLessons[i];
+                        var headingId = $"heading-{lesson.Id}";
+                        var collapseId = $"collapse-{lesson.Id}";
+
+                        // 1. Extrage primul bloc de text și elimină tag-urile HTML
+                        var firstTextBlock = lesson.Blocks?
+                            .Where(b => b.Type == LessonBlockType.Text && !string.IsNullOrWhiteSpace(b.TextContent))
+                            .OrderBy(b => b.Order)
+                            .FirstOrDefault();
+
+                        var plainPreview = firstTextBlock != null
+                            ? Regex.Replace(firstTextBlock.TextContent!, "<.*?>", " ").Trim()
+                            : string.Empty;
+
+                        if (plainPreview.Length > 180)
+                        {
+                            plainPreview = plainPreview.Substring(0, 180).TrimEnd() + "...";
+                        }
+
+                        // 2. Numără blocurile media pentru etichete rezumative
+                        int imagesCount = lesson.Blocks?.Count(b => b.Type == LessonBlockType.Image) ?? 0;
+                        int videosCount = lesson.Blocks?.Count(b => b.Type == LessonBlockType.Video) ?? 0;
+
+                        <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
+                            <h2 class="accordion-header d-flex align-items-center justify-content-between bg-white px-4 py-3" id="@headingId">
+                                <div class="d-flex align-items-center flex-wrap me-2">
+                                    <a asp-controller="Lessons"
+                                       asp-action="Show"
+                                       asp-route-id="@lesson.Id"
+                                       class="btn btn-sm bg-primary-subtle text-primary border border-primary-subtle me-3 px-3 rounded-pill">
+                                        Lesson @lesson.OrdNum.ToString("00")
+                                    </a>
+
+                                    <a asp-controller="Lessons"
+                                       asp-action="Show"
+                                       asp-route-id="@lesson.Id"
+                                       class="text-decoration-none text-dark fs-6 fw-semibold">
+                                        @lesson.Title
+                                    </a>
+                                </div>
+
+                                <button class="btn btn-sm btn-outline-secondary collapsed"
+                                        type="button"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#@collapseId"
+                                        aria-expanded="false"
+                                        aria-controls="@collapseId">
+                                    Preview
+                                </button>
+                            </h2>
+
+                            <div id="@collapseId"
+                                 class="accordion-collapse collapse"
+                                 aria-labelledby="@headingId"
+                                 data-bs-parent="#lessonsAccordion">
+                                <div class="accordion-body px-4 py-3 text-secondary border-top" style="line-height: 1.7;">
+                                    @* Etichete rezumative *@
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        @if (!string.IsNullOrEmpty(plainPreview))
+                                        {
+                                            <span class="badge bg-light text-dark border fw-normal">
+                                                <i class="bi bi-file-text me-1 text-primary"></i> Reading
+                                            </span>
+                                        }
+                                        @if (imagesCount > 0)
+                                        {
+                                            <span class="badge bg-light text-dark border fw-normal">
+                                                <i class="bi bi-image me-1 text-success"></i> @imagesCount @(imagesCount == 1 ? "image" : "images")
+                                            </span>
+                                        }
+                                        @if (videosCount > 0)
+                                        {
+                                            <span class="badge bg-light text-dark border fw-normal">
+                                                <i class="bi bi-play-circle me-1 text-danger"></i> @videosCount @(videosCount == 1 ? "video" : "videos")
+                                            </span>
+                                        }
+                                    </div>
+
+                                    @* Preview din primul bloc de text *@
+                                    @if (!string.IsNullOrEmpty(plainPreview))
+                                    {
+                                        <p class="mb-0">@plainPreview</p>
+                                    }
+                                    else
+                                    {
+                                        <p class="mb-0 fst-italic text-muted">No text summary available for this lesson.</p>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">No lessons added to this course yet.</p>
+            }
         </div>
     </div>
 </div>
 
-<br />
-<br />
+
