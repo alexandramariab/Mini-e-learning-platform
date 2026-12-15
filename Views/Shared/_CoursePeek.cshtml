@@ -12,7 +12,7 @@
 <div class="card bg-dark text-white border-0 overflow-hidden shadow-lg rounded-4 position-relative" style="min-height: 420px;">
     <!-- Imaginea de fundal cu fallback -->
         <img class="card-img"
-             src="@(!string.IsNullOrEmpty(Model.ImagePath) ? Model.ImagePath : "https://images.unsplash.com/photo-1634655511368-6cd7213719f4?q=80&w=536&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D")"
+         src="@(!string.IsNullOrWhiteSpace(Model.ImagePath) ? Model.ImagePath : "/images/espresso.jpg")"
              alt="@Model.Title"
              style="height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; filter: brightness(0.45); transition: transform 0.5s ease;">
 

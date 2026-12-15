@@ -1,42 +1,60 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Azure;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering; // SelectListItem (lista pentru dropdown)
 using Microsoft.EntityFrameworkCore; // Include(), ToListAsync(), FirstOrDefaultAsync() etc.
+using Microsoft.Identity.Client.Extensions.Msal;
 using MiniELearning.Data;
-using MiniELearning.Services;
 using MiniELearning.Models;
+//using MiniELearning.Services;
+//using static System.Net.Mime.MediaTypeNames;
 
 namespace MiniELearning.Controllers
 {
     public class CoursesController : Controller
     {
         private readonly ApplicationDbContext db;
-        private readonly IFileStorageService fss;
 
-        public CoursesController(ApplicationDbContext context, IFileStorageService filestorage)
+        private readonly IWebHostEnvironment _env;
+
+        public CoursesController(ApplicationDbContext context, IWebHostEnvironment env)
         {
             db = context;
-            fss = filestorage;
+            _env = env;
+
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1)
         {
+            const int pageSize = 1;
+            if (page < 1) page = 1;
+
             var query = db.Courses.Include(c => c.Category)
                                   .OrderBy(c => c.Title);
-            var courses = await query.ToListAsync();
 
-            ViewBag.Courses = courses;
-            if (TempData.ContainsKey("SuccessMessage"))
-            {
-                ViewBag.Message = TempData["SuccessMessage"];
-            }
+            var totalCount = await query.CountAsync();
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
 
-            return View();
+            if (totalPages > 0 && page > totalPages)
+                page = totalPages;
+
+            var courses = await query
+                                    .Skip((page - 1) * pageSize)
+                                    .Take(pageSize)
+                                    .ToListAsync();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+
+
+            return View(courses);
         }
 
         public async Task<IActionResult> Show(int id)
         {
             Course? c = await db.Courses
                                 .Include(e => e.Category)
+                                .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
                                 .FirstOrDefaultAsync(c => c.Id==id);
             if (c is null)
             {
@@ -59,31 +77,73 @@ namespace MiniELearning.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Course course, IFormFile ImageFile)
+        public async Task<IActionResult> Create(Course course, IFormFile? Image)
         {
+            const string defaultImagePath = "/images/espresso.jpg";
+
             try
             {
-                if (ImageFile != null && ImageFile.Length > 0)
+                if (Image != null && Image.Length > 0)
                 {
-                    course.ImagePath = await fss.SaveFileAsync(ImageFile);
+                    // Verificăm extensia
+                    var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+
+                    var fileExtension = Path.GetExtension(Image.FileName).ToLowerInvariant();
+
+                    if (!allowedExtensions.Contains(fileExtension))
+                    {
+                        ModelState.AddModelError("ImagePath", "The file should be an image (jpg, jpeg, png, gif).");
+                        course.CategoryList = await GetAllCategories();
+                        return View(course);
+                    }
+
+                    // Verificăm dimensiunea fișierului (maximum 10 MB)
+                    if (Image.Length > 10 * 1024 * 1024)
+                    {
+                        ModelState.AddModelError("ImagePath", "The file cannot exceed 10 MB.");
+                        course.CategoryList = await GetAllCategories();
+                        return View(course);
+                    }
+
+                    // Numele fișierului salvat este generat de aplicație (Guid + extensia verificată).
+                    // Numele trimis de browser (Image.FileName) nu se folosește în cale: ar putea suprascrie
+                    // un fișier existent sau ar putea conține „../”.
+                    var fileName = Guid.NewGuid().ToString() + fileExtension;
+
+                    // Cale stocare
+                    var storagePath = Path.Combine(_env.WebRootPath, "images", fileName);
+                    var databaseFileName = "/images/" + fileName;
+
+                    // Salvare fișier
+                    using (var fileStream = new FileStream(storagePath, FileMode.Create))
+                    {
+                        await Image.CopyToAsync(fileStream);
+                    }
+                    ModelState.Remove(nameof(course.ImagePath));
+                    course.ImagePath = databaseFileName;
                 }
-            }
-            catch (Exception ex)
-            {
-                // Dacă fișierul e .exe sau prea mare, prindem eroarea și o afișăm în formular
-                ModelState.AddModelError("", ex.Message);
+                else if (string.IsNullOrWhiteSpace(course.ImagePath))
+                {
+                    course.ImagePath = defaultImagePath;
+                    ModelState.Remove(nameof(course.ImagePath));
+                }
+
+                if (TryValidateModel(course))
+                {
+                    db.Courses.Add(course);
+                    await db.SaveChangesAsync();
+                    TempData["SuccessMessage"] = "The course was added successfully.";
+                    return RedirectToAction("Show", "Courses", new { id = course.Id});
+                }
+                course.CategoryList = await GetAllCategories();
                 return View(course);
             }
-
-            if (ModelState.IsValid)
+            catch(Exception ex)
             {
-                db.Courses.Add(course);
-                await db.SaveChangesAsync();
-                TempData["message"] = "Cursul a fost creat cu succes!";
-                return RedirectToAction(nameof(Index));
+                ModelState.AddModelError("", "A apărut o eroare la salvarea imaginii: " + ex.Message);
+                course.CategoryList = await GetAllCategories();
+                return View(course);
             }
-
-            return View(course);
         }
 
         public async Task<IActionResult> Edit(int id)
@@ -121,7 +181,7 @@ namespace MiniELearning.Controllers
                 c.CategoryId = requestCourse.CategoryId;
 
                 await db.SaveChangesAsync();
-                TempData["SuccessMessage"] = "The course was edited succesfully.";
+                TempData["SuccessMessage"] = "The course was edited successfully.";
                 return RedirectToAction("Index");
             }
             catch (Exception)
@@ -133,17 +193,46 @@ namespace MiniELearning.Controllers
 
         public async Task<IActionResult> Delete(int id)
         {
-            Course? c = await db.Courses.FindAsync(id);
+            const string defaultImagePath = "/images/espresso.jpg";
 
+            Course? c = await db.Courses.FindAsync(id);
             if (c is null)
             {
                 return NotFound();
             }
 
+            if (!string.IsNullOrWhiteSpace(c.ImagePath))
+            {
+                var normalizedDbPath = c.ImagePath.Trim().Replace('\\', '/');
+                var normalizedDefaultPath = defaultImagePath.Trim().Replace('\\', '/');
+
+                bool isDefaultImage =
+                    string.Equals(normalizedDbPath, normalizedDefaultPath, StringComparison.OrdinalIgnoreCase) ||
+                    normalizedDbPath.EndsWith(normalizedDefaultPath, StringComparison.OrdinalIgnoreCase);
+
+                if (!isDefaultImage)
+                {
+                    var imagesRoot = Path.GetFullPath(Path.Combine(_env.WebRootPath, "images"));
+                    var relativePath = normalizedDbPath.TrimStart('/');
+                    var candidatePath = Path.GetFullPath(Path.Combine(_env.WebRootPath, relativePath));
+
+                    // Verificăm că fișierul se află efectiv în wwwroot/images înainte de ștergere
+                    bool isInsideImagesFolder =
+                        candidatePath.StartsWith(imagesRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(candidatePath, imagesRoot, StringComparison.OrdinalIgnoreCase);
+
+                    if (isInsideImagesFolder && System.IO.File.Exists(candidatePath))
+                    {
+                        System.IO.File.Delete(candidatePath);
+                    }
+                }
+            }
+
             db.Courses.Remove(c);
             await db.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Course deleted succesfully.";
-            return RedirectToAction("Index");
+
+            TempData["SuccessMessage"] = "The course was deleted successfully.";
+            return RedirectToAction("Index", "Courses");
         }
 
         [NonAction]
