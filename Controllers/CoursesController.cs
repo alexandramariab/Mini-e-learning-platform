@@ -46,10 +46,6 @@ namespace MiniELearning.Controllers
             ViewBag.CurrentPage = page;
             ViewBag.TotalPages = totalPages;
 
-            if (TempData.ContainsKey("message"))
-            {
-                ViewBag.Message = TempData["message"];
-            }
 
             return View(courses);
         }
@@ -136,8 +132,7 @@ namespace MiniELearning.Controllers
                 {
                     db.Courses.Add(course);
                     await db.SaveChangesAsync();
-                    TempData["message"] = "The course was added successfully.";
-                    TempData["messageType"] = "alert-success";
+                    TempData["SuccessMessage"] = "The course was added successfully.";
                     return RedirectToAction("Show", "Courses", new { id = course.Id});
                 }
                 course.CategoryList = await GetAllCategories();
@@ -186,8 +181,7 @@ namespace MiniELearning.Controllers
                 c.CategoryId = requestCourse.CategoryId;
 
                 await db.SaveChangesAsync();
-                TempData["message"] = "The course was edited succesfully.";
-                TempData["messageType"] = "alert-success";
+                TempData["SuccessMessage"] = "The course was edited successfully.";
                 return RedirectToAction("Index");
             }
             catch (Exception)
@@ -237,8 +231,7 @@ namespace MiniELearning.Controllers
             db.Courses.Remove(c);
             await db.SaveChangesAsync();
 
-            TempData["message"] = "The course was deleted successfully.";
-            TempData["messageType"] = "alert-success";
+            TempData["SuccessMessage"] = "The course was deleted successfully.";
             return RedirectToAction("Index", "Courses");
         }
 
