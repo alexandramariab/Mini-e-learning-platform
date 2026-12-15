@@ -18,14 +18,30 @@ namespace MiniELearning.Controllers
             _env = env;
 
         }
-        public async Task<IActionResult> Index(int page=1)
+        public async Task<IActionResult> Index(int? categoryId, int page = 1)
         {
             const int pageSize = 1;
             if (page < 1) page = 1;
 
-            var query = db.Courses.Include(c => c.Category)
-                                    .Where(c => c.Status == Status.Approved)
-                                    .OrderBy(c => c.Title);
+            IQueryable<Course> query = db.Courses.Include(c => c.Category)
+                                    .Where(c => c.Status == Status.Approved);
+
+            // filtrare dupa categoriue
+            if (categoryId.HasValue)
+            {
+                var category = await db.Categories.FindAsync(categoryId.Value);
+                if (category == null)
+                {
+                    TempData["ErrorMessage"] = "This category does not exist.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                query = query.Where(c => c.CategoryId == categoryId.Value);
+                ViewBag.CategoryName = category.Name;
+            }
+            ViewBag.CategoryId = categoryId;
+
+            query = query.OrderBy(c => c.Title);
 
             var totalCount = await query.CountAsync();
             var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
@@ -33,7 +49,7 @@ namespace MiniELearning.Controllers
             if (totalPages > 0 && page > totalPages)
                 page = totalPages;
 
-            var courses = await query.Skip((page-1)*pageSize)
+            var courses = await query.Skip((page - 1) * pageSize)
                                       .Take(pageSize)
                                       .ToListAsync();
 

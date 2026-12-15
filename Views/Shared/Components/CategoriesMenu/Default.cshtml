@@ -1,0 +1,32 @@
+﻿@model IEnumerable<Category>
+@{
+    int selectedId = ViewBag.SelectedCategoryId;
+}
+
+<li class="nav-item dropdown">
+    <a class="nav-link dropdown-toggle text-dark" href="#" role="button"
+       data-bs-toggle="dropdown" aria-expanded="false">
+        Catalog
+    </a>
+    <ul class="dropdown-menu">
+        <li>
+            <a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="Index">All courses</a>
+        </li>
+
+        @if (Model.Any())
+        {
+            <li><hr class="dropdown-divider" /></li>
+
+            @foreach (var category in Model)
+            {
+                <li>
+                    <a class="dropdown-item @(category.Id == selectedId ? "active" : "")"
+                       asp-area="" asp-controller="Home" asp-action="Index"
+                       asp-route-categoryId="@category.Id">
+                        @category.Name
+                    </a>
+                </li>
+            }
+        }
+    </ul>
+</li>
