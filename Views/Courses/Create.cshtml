@@ -27,12 +27,7 @@
                 <span asp-validation-for="Description" class="text-danger"></span>
                 <br /><br />
 
-                <label for="ImageFile" class="form-label"><b>Course background image</b></label>
-                <div class="form-text text-muted">Optional background picture - keep it simple and true to the course to set a cozy, welcoming mood for students. You can always add or change one later!</div>
-                <br />
-                <input type="file" id="ImageFile" name="Image" class="form-control" />
-                <span asp-validation-for="ImagePath" class="text-danger"></span>
-                <br /><br /><br>
+                
 
                 <label asp-for="MaxEnrollments" class="form-label"><b>Maximum Enrollments</b></label>
                 <div class="form-text text-muted">Pick a comfortable seat count so your classroom feels lively yet manageable.</div>
@@ -58,6 +53,13 @@
                 </select>
                 <span asp-validation-for="CategoryId" class="text-danger"></span>
                 <br /><br />
+
+                <label for="ImageFile" class="form-label"><b>(Optional) Course background image</b></label>
+                <div class="form-text text-muted">Optional background picture - keep it simple and true to the course to set a cozy, welcoming mood for students. You can always add or change one later!</div>
+                <br />
+                <input type="file" id="ImageFile" name="Image" class="form-control" />
+                <span asp-validation-for="ImagePath" class="text-danger"></span>
+                <br /><br /><br>
 
                 <button class="btn btn-success" type="submit">Add Course</button>
             </form>
