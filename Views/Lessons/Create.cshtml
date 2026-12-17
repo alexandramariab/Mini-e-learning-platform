@@ -1,0 +1,56 @@
+﻿@model MiniELearning.Models.Lesson
+
+@{
+    var existingLessons = ViewBag.ExistingLessons as List<MiniELearning.Models.Lesson> ?? new();
+}
+
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-light">
+    <div class="card-body p-3">
+        <h2 class="h6 fw-bold mb-2">@ViewBag.CourseTitle: existing lessons</h2>
+
+        @if (existingLessons.Any())
+        {
+            <div class="d-flex flex-column gap-2 mt-2">
+                @foreach (var item in existingLessons)
+                {
+                    <div class="d-flex align-items-center justify-content-between bg-white px-3 py-2 rounded-2 border">
+                        <div>
+                            <span class="badge bg-primary rounded-pill me-2">#@item.OrdNum</span>
+                            <span class="fw-medium">@item.Title</span>
+                        </div>
+                        <span class="small text-muted">Occupied</span>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small mb-0">No lessons added yet. Any order number is available.</p>
+        }
+    </div>
+</div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="CourseId" />
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="OrdNum" class="form-label fw-semibold">Lesson Order Number</label>
+        <input asp-for="OrdNum" type="number" min="1" value="" class="form-control" placeholder="Choose an available order number..." />
+        <span asp-validation-for="OrdNum" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label fw-semibold">Lesson Title</label>
+        <input asp-for="Title" class="form-control" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Create slot</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
