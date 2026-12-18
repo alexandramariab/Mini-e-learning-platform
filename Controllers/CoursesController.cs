@@ -59,7 +59,10 @@ namespace MiniELearning.Controllers
             {
                 return NotFound();
             }
-
+            if (TempData.ContainsKey("message"))
+            {
+                ViewBag.Message = TempData["message"];
+            }
             return View(c);
         }
 
@@ -217,8 +220,8 @@ namespace MiniELearning.Controllers
                 var normalizedDefaultPath = defaultImagePath.Trim().Replace('\\', '/');
 
                 bool isDefaultImage =
-                    string.Equals(normalizedDbPath, normalizedDefaultPath, StringComparison.OrdinalIgnoreCase) ||
-                    normalizedDbPath.EndsWith(normalizedDefaultPath, StringComparison.OrdinalIgnoreCase);
+                    string.Equals(normalizedDbPath, normalizedDefaultPath, StringComparison.OrdinalIgnoreCase) || normalizedDbPath
+                            .EndsWith(normalizedDefaultPath, StringComparison.OrdinalIgnoreCase);
 
                 if (!isDefaultImage)
                 {
