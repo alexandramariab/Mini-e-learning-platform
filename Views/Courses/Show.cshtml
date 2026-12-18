@@ -4,6 +4,12 @@
 
 @{
     ViewBag.Title = "Courses";
+    var statusClass = Model.Status.ToString() switch
+    {
+        "Approved" => "bg-success text-white",
+        "Rejected" => "bg-danger text-white",
+        _ => "bg-light text-dark" // Pentru Pending sau orice altă valoare implicită
+    };
 }
 
 <div class="container my-5" style="max-width: 1200px; font-family: 'Inter', system-ui, -apple-system, sans-serif;">
@@ -45,7 +51,7 @@
                     <i class="bi bi-bar-chart-fill text-warning me-2 fs-6"></i> <span>Level: <strong>@Model.Level</strong></span>
                 </span>
 
-                <span class="badge bg-light text-dark px-3 py-1.5 rounded-pill fw-medium" style="font-size: 0.75rem; letter-spacing: 0.5px; text-transform: uppercase;">
+                <span class="badge @statusClass px-3 py-1.5 rounded-pill fw-medium" style="font-size: 0.75rem; letter-spacing: 0.5px; text-transform: uppercase;">
                     @Model.Status
                 </span>
             </div>
