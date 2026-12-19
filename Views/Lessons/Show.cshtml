@@ -2,9 +2,10 @@
 @using MiniELearning.Models
 
 @{
+    ViewBag.Title = "Lesson";
     var orderedBlocks = (Model.Blocks ?? Enumerable.Empty<LessonBlock>())
-        .OrderBy(b => b.Order)
-        .ToList();
+                                                                .OrderBy(b => b.Order)
+                                                                .ToList();
 }
 
 <div class="container py-4">

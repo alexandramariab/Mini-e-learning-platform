@@ -54,6 +54,7 @@ namespace MiniELearning.Controllers
             Course? c = await db.Courses
                                 .Include(e => e.Category)
                                 .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
+                                    .ThenInclude(l => l.Blocks)
                                 .FirstOrDefaultAsync(c => c.Id==id);
             if (c is null)
             {

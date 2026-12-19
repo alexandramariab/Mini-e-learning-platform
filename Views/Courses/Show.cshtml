@@ -131,30 +131,21 @@
                     {
                         var lesson = orderedLessons[i];
                         var headingId = $"heading-{lesson.Id}";
-                        var collapseId = $"collapse-{lesson.Id}";
 
-                        // 1. Extrage primul bloc de text și elimină tag-urile HTML
-                        var firstTextBlock = lesson.Blocks?
-                            .Where(b => b.Type == LessonBlockType.Text && !string.IsNullOrWhiteSpace(b.TextContent))
-                            .OrderBy(b => b.Order)
-                            .FirstOrDefault();
+                        int textBlocksCount = lesson.Blocks?
+                            .Count(b => b.Type == LessonBlockType.Text && !string.IsNullOrWhiteSpace(b.TextContent)) ?? 0;
 
-                        var plainPreview = firstTextBlock != null
-                            ? Regex.Replace(firstTextBlock.TextContent!, "<.*?>", " ").Trim()
-                            : string.Empty;
+                        int imagesCount = lesson.Blocks?
+                            .Count(b => b.Type == LessonBlockType.Image) ?? 0;
 
-                        if (plainPreview.Length > 180)
-                        {
-                            plainPreview = plainPreview.Substring(0, 180).TrimEnd() + "...";
-                        }
+                        int videosCount = lesson.Blocks?
+                            .Count(b => b.Type == LessonBlockType.Video) ?? 0;
 
-                        // 2. Numără blocurile media pentru etichete rezumative
-                        int imagesCount = lesson.Blocks?.Count(b => b.Type == LessonBlockType.Image) ?? 0;
-                        int videosCount = lesson.Blocks?.Count(b => b.Type == LessonBlockType.Video) ?? 0;
+                        int totalBlocksCount = textBlocksCount + imagesCount + videosCount;
 
                         <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
                             <h2 class="accordion-header d-flex align-items-center justify-content-between bg-white px-4 py-3" id="@headingId">
-                                <div class="d-flex align-items-center flex-wrap me-2">
+                                <div class="d-flex align-items-center flex-wrap me-3">
                                     <a asp-controller="Lessons"
                                        asp-action="Show"
                                        asp-route-id="@lesson.Id"
@@ -170,54 +161,40 @@
                                     </a>
                                 </div>
 
-                                <button class="btn btn-sm btn-outline-secondary collapsed"
-                                        type="button"
-                                        data-bs-toggle="collapse"
-                                        data-bs-target="#@collapseId"
-                                        aria-expanded="false"
-                                        aria-controls="@collapseId">
-                                    Preview
-                                </button>
-                            </h2>
-
-                            <div id="@collapseId"
-                                 class="accordion-collapse collapse"
-                                 aria-labelledby="@headingId"
-                                 data-bs-parent="#lessonsAccordion">
-                                <div class="accordion-body px-4 py-3 text-secondary border-top" style="line-height: 1.7;">
-                                    @* Etichete rezumative *@
-                                    <div class="d-flex flex-wrap gap-2 mb-3">
-                                        @if (!string.IsNullOrEmpty(plainPreview))
-                                        {
-                                            <span class="badge bg-light text-dark border fw-normal">
-                                                <i class="bi bi-file-text me-1 text-primary"></i> Reading
-                                            </span>
-                                        }
-                                        @if (imagesCount > 0)
-                                        {
-                                            <span class="badge bg-light text-dark border fw-normal">
-                                                <i class="bi bi-image me-1 text-success"></i> @imagesCount @(imagesCount == 1 ? "image" : "images")
-                                            </span>
-                                        }
-                                        @if (videosCount > 0)
-                                        {
-                                            <span class="badge bg-light text-dark border fw-normal">
-                                                <i class="bi bi-play-circle me-1 text-danger"></i> @videosCount @(videosCount == 1 ? "video" : "videos")
-                                            </span>
-                                        }
-                                    </div>
-
-                                    @* Preview din primul bloc de text *@
-                                    @if (!string.IsNullOrEmpty(plainPreview))
+                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                    @if (totalBlocksCount == 0)
                                     {
-                                        <p class="mb-0">@plainPreview</p>
+                                        <span class="d-inline-flex align-items-center gap-1 bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-1"
+                                              style="font-size: 0.8rem;"
+                                              title="This lesson has no content">
+                                            <i class="bi bi-exclamation-triangle-fill"></i>
+                                            <span class="fw-semibold">No content</span>
+                                        </span>
                                     }
                                     else
                                     {
-                                        <p class="mb-0 fst-italic text-muted">No text summary available for this lesson.</p>
-                                    }
+                                        @if (imagesCount > 0)
+                                        {
+                                            <span class="d-inline-flex align-items-center gap-1 bg-success-subtle text-success rounded-circle justify-content-center"
+                                                  style="width: 34px; height: 34px; font-size: 0.8rem;"
+                                                  title="@imagesCount @(imagesCount == 1 ? "image" : "images")">
+                                                <i class="bi bi-image"></i>
+                                                <span class="fw-semibold">@imagesCount</span>
+                                            </span>
+                                        }
+
+                                        @if (videosCount > 0)
+                                        {
+                                            <span class="d-inline-flex align-items-center gap-1 bg-danger-subtle text-danger rounded-circle justify-content-center"
+                                                  style="width: 34px; height: 34px; font-size: 0.8rem;"
+                                                  title="@videosCount video/embed @(videosCount == 1 ? "block" : "blocks")">
+                                                <i class="bi bi-play-circle"></i>
+                                                <span class="fw-semibold">@videosCount</span>
+                                            </span>
+                                        }
+                                    } 
                                 </div>
-                            </div>
+                            </h2>
                         </div>
                     }
                 </div>
