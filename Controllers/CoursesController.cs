@@ -176,8 +176,10 @@ namespace MiniELearning.Controllers
                 c.Description = requestCourse.Description;
                 c.MaxEnrollments = requestCourse.MaxEnrollments;
                 c.Level = requestCourse.Level;
-                c.Status = requestCourse.Status;
-                c.AdminFeedback = requestCourse.AdminFeedback;
+                if (c.Status == Status.Rejected)
+                {
+                    c.Status = Status.Pending;
+                }
                 c.CategoryId = requestCourse.CategoryId;
 
                 await db.SaveChangesAsync();
