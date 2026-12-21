@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using MiniELearning.Data;
 using MiniELearning.Models;
 namespace MiniELearning.Controllers;
@@ -19,11 +20,11 @@ public class LessonBlocksController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddBlock(
-    int lessonId,
-    string blockType,
-    string? textContent,
-    IFormFile? imageFile,
-    string? videoUrl)
+                                                int lessonId,
+                                                string blockType,
+                                                string? textContent,
+                                                IFormFile? imageFile,
+                                                string? videoUrl)
     {
         var lessonExists = await db.Lessons.AnyAsync(l => l.Id == lessonId);
         if (!lessonExists)
@@ -51,24 +52,42 @@ public class LessonBlocksController : Controller
         switch (parsedType)
         {
             case LessonBlockType.Text:
-                string plainText = Regex.Replace(textContent ?? string.Empty, "<.*?>", string.Empty).Trim();
-                if (string.IsNullOrWhiteSpace(plainText) && !(textContent ?? string.Empty).Contains("<img"))
+                var sanitizer = new Ganss.Xss.HtmlSanitizer();
+                sanitizer.AllowedTags.Remove("script");
+
+                string sanitizedHtml = sanitizer.Sanitize(textContent!).Trim();
+                string plainText = Regex.Replace(sanitizedHtml ?? string.Empty, "<.*?>", string.Empty).Trim();
+                bool hasImage = sanitizedHtml.Contains("<img", StringComparison.OrdinalIgnoreCase);
+
+                if (string.IsNullOrWhiteSpace(plainText) && !hasImage)
                 {
+                    TempData["TextBlockError"] = "The text block cannot be empty or contain only removed markup.";
                     return RedirectToAction("Show", "Lessons", new { id = lessonId });
                 }
 
-                block.TextContent = textContent!.Trim();
+                block.TextContent = sanitizedHtml;
+
+                var validationResults = new List<ValidationResult>();
+                var context = new ValidationContext(block);
+
+                if (!Validator.TryValidateObject(block, context, validationResults, validateAllProperties: true))
+                {
+                    TempData["TextLengthError"] = validationResults.First().ErrorMessage;
+                    return RedirectToAction("Show", "Lessons", new { id = lessonId });
+                }
                 break;
 
             case LessonBlockType.Image:
                 if (imageFile == null || imageFile.Length == 0)
                 {
+                    TempData["ImageBlockError"] = "Please select an image file to upload.";
                     return RedirectToAction("Show", "Lessons", new { id = lessonId });
                 }
 
                 var validationError = ValidateImageFile(imageFile);
                 if (validationError != null)
                 {
+                    TempData["ImageBlockError"] = validationError;
                     return RedirectToAction("Show", "Lessons", new { id = lessonId });
                 }
 
@@ -76,13 +95,20 @@ public class LessonBlocksController : Controller
                 break;
 
             case LessonBlockType.Video:
-                var extractedVideoId = ExtractYouTubeId(videoUrl);
-                if (string.IsNullOrWhiteSpace(extractedVideoId))
+                if (string.IsNullOrWhiteSpace(videoUrl))
                 {
+                    TempData["VideoBlockError"] = "Please enter a valid YouTube URL.";
                     return RedirectToAction("Show", "Lessons", new { id = lessonId });
                 }
 
-                block.EmbedURL= extractedVideoId;
+                var extractedVideoId = ExtractYouTubeId(videoUrl);
+                if (string.IsNullOrWhiteSpace(extractedVideoId))
+                {
+                    TempData["VideoBlockError"] = "Could not extract a valid YouTube video ID from the provided URL.";
+                    return RedirectToAction("Show", "Lessons", new { id = lessonId });
+                }
+
+                block.EmbedURL = extractedVideoId;
                 break;
         }
 
