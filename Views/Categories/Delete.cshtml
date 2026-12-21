@@ -1,0 +1,36 @@
+﻿@model Category
+@{
+    ViewData["Title"] = "Delete category";
+}
+
+<h1 class="h3 mb-3 text-danger">Delete category</h1>
+
+<div class="alert alert-warning">
+    Are you sure you want to delete the category <strong>@Model.Name</strong>?
+    @if (Model.Courses.Any())
+    {
+        <br />
+        <span>This will also permanently delete <strong>@Model.Courses.Count</strong> course(s) and their images:</span>
+    }
+    <br />
+    <strong>This action cannot be undone.</strong>
+</div>
+
+@if (Model.Courses.Any())
+{
+    <ul>
+        @foreach (var course in Model.Courses.OrderBy(c => c.Title))
+        {
+            <li>@course.Title</li>
+        }
+    </ul>
+}
+else
+{
+    <p class="text-muted">This category has no courses.</p>
+}
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+    <button type="submit" class="btn btn-danger">Yes, delete</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+</form>

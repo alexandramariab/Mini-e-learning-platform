@@ -8,10 +8,6 @@
 <h2 class="text-center">View Courses</h2>
 <br />
 
-@if (ViewBag.Message != null)
-{
-    <h2 class="alert alert-success p-3 rounded-3 text-center mb-5">@ViewBag.Message</h2>
-}
 
 <div class="d-flex justify-content-center gap-2">
     <a class="btn btn-outline-success" asp-controller="Courses" asp-action="Create">Add course</a>

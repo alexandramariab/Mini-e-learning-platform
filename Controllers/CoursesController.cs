@@ -41,10 +41,6 @@ namespace MiniELearning.Controllers
             ViewBag.CurrentPage = page;
             ViewBag.TotalPages = totalPages;
 
-            if (TempData.ContainsKey("message"))
-            {
-                ViewBag.Message = TempData["message"];
-            }
 
             return View(courses);
         }
@@ -110,8 +106,7 @@ namespace MiniELearning.Controllers
                 {
                     db.Courses.Add(course);
                     await db.SaveChangesAsync();
-                    TempData["message"] = "The course was added successfully.";
-                    TempData["messageType"] = "alert-success";
+                    TempData["SuccessMessage"] = "The course was added successfully.";
                     return RedirectToAction("Show", "Courses", new { id = course.Id});
                 }
                 course.CategoryList = await GetAllCategories();
@@ -152,14 +147,22 @@ namespace MiniELearning.Controllers
             }
             const string defaultImagePath = "/images/espresso.jpg";
 
+            // D1-07: wrong data duce la the form again
+            if (!ModelState.IsValid)
+            {
+                requestCourse.CategoryList = await GetAllCategories();
+                return View(requestCourse);
+            }
+
             try
             {
                 c.Title = requestCourse.Title;
                 c.Description = requestCourse.Description;
                 c.MaxEnrollments = requestCourse.MaxEnrollments;
                 c.Level = requestCourse.Level;
-                c.Status = requestCourse.Status;
-                c.AdminFeedback = requestCourse.AdminFeedback;
+                // D1-07: after every edit the course goes back to "Pending"
+                // and leaves the catalog until it is approved again.
+                c.Status = Status.Pending;
                 c.CategoryId = requestCourse.CategoryId;
 
                 ModelState.Clear();
@@ -191,9 +194,8 @@ namespace MiniELearning.Controllers
                 }
 
                 await db.SaveChangesAsync();
-                TempData["message"] = "The course was edited succesfully.";
-                TempData["messageType"] = "alert-success";
-                return RedirectToAction("Index");
+                TempData["SuccessMessage"] = "The course was saved and is waiting for approval again.";
+                return RedirectToAction("Show", new { id = c.Id });
             }
             catch (Exception e)
             {
@@ -245,8 +247,7 @@ namespace MiniELearning.Controllers
             db.Courses.Remove(c);
             await db.SaveChangesAsync();
 
-            TempData["message"] = "The course was deleted successfully.";
-            TempData["messageType"] = "alert-success";
+            TempData["SuccessMessage"] = "The course was deleted successfully.";
             return RedirectToAction("Index", "Courses");
         }
 

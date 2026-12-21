@@ -6,7 +6,14 @@
     int totalPages = ViewBag.TotalPages ?? 1;
 }
 
-<h2 class="text-center">Our selected courses</h2>
+@if (ViewBag.CategoryName != null)
+{
+    <h2 class="text-center">Courses in @ViewBag.CategoryName</h2>
+}
+else
+{
+    <h2 class="text-center">Our selected courses</h2>
+}
 <br />
 
 @{
@@ -25,7 +32,9 @@
 }
 else
 {
-    <p class="text-center text-muted">No approved courses available yet.</p>
+    <p class="text-center text-muted">
+        @(ViewBag.CategoryName != null ? "There are no courses in this category yet." : "No approved courses available yet.")
+    </p>
 }
 
 @if (totalPages > 1)
@@ -33,7 +42,7 @@ else
     <nav aria-label="Page navigation example" class="d-flex justify-content-center mt-4">
         <ul class="pagination">
             <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
-                <a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)" aria-label="Previous">
+                <a class="page-link" asp-action="Index" asp-route-categoryId="@ViewBag.CategoryId" asp-route-page="@(currentPage - 1)" aria-label="Previous">
                     <span aria-hidden="true">&laquo;</span>
                 </a>
             </li>
@@ -41,12 +50,12 @@ else
             @for (int i = 1; i <= totalPages; i++)
             {
                 <li class="page-item @(i == currentPage ? "active" : "")">
-                    <a class="page-link" asp-action="Index" asp-route-page="@i">@i</a>
+                    <a class="page-link" asp-action="Index" asp-route-categoryId="@ViewBag.CategoryId" asp-route-page="@i">@i</a>
                 </li>
             }
 
             <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
-                <a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)" aria-label="Next">
+                <a class="page-link" asp-action="Index" asp-route-categoryId="@ViewBag.CategoryId" asp-route-page="@(currentPage + 1)" aria-label="Next">
                     <span aria-hidden="true">&raquo;</span>
                 </a>
             </li>
