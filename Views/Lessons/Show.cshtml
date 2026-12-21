@@ -4,11 +4,20 @@
 @{
     ViewBag.Title = "Lesson";
     var orderedBlocks = (Model.Blocks ?? Enumerable.Empty<LessonBlock>())
-                                                                .OrderBy(b => b.Order)
-                                                                .ToList();
+        .OrderBy(b => b.Order)
+        .ToList();
 }
 
 <div class="container py-4" style="max-width: 920px;">
+    @if (TempData["SuccessMessage"] is string successMessage && !string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm rounded-3 mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span>@successMessage</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
     <!-- Top bar: Back to Course on the left -->
     <div class="mb-4">
         <a asp-controller="Courses"
@@ -28,6 +37,50 @@
         <h1 class="h3 fw-bold mb-0">@Model.Title</h1>
     </div>
 
+    <!-- Lesson Edit / Delete Actions -->
+    <div class="d-flex flex-row justify-content-between align-items-center mb-4">
+        <a asp-controller="Lessons" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-success px-4 py-2">
+            <i class="bi bi-pencil-square me-1"></i> Edit the lesson
+        </a>
+
+        @{
+            var deleteLessonModalId = $"deleteLessonModal-{Model.Id}";
+        }
+
+        <button type="button"
+                class="btn btn-danger px-4 py-2"
+                data-bs-toggle="modal"
+                data-bs-target="#@deleteLessonModalId"
+                data-toggle="modal"
+                data-target="#@deleteLessonModalId">
+            <i class="bi bi-trash me-1"></i> Delete the lesson
+        </button>
+
+        <div class="modal fade" id="@deleteLessonModalId" tabindex="-1" role="dialog" aria-labelledby="@($"{deleteLessonModalId}-label")" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="@($"{deleteLessonModalId}-label")">Confirm deletion</h5>
+                        <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        Are you sure you want to delete <strong>@Model.Title</strong>? This action cannot be undone.
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+
+                        <form method="post" asp-controller="Lessons" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash me-1"></i> Yes, delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Existing Content Blocks -->
     @if (orderedBlocks.Any())
     {
@@ -37,6 +90,7 @@
                 var block = orderedBlocks[i];
                 bool isFirst = i == 0;
                 bool isLast = i == orderedBlocks.Count - 1;
+                var deleteBlockModalId = $"deleteBlockModal-{block.Id}";
 
                 <div class="card border border-secondary-subtle shadow-sm rounded-3 overflow-hidden">
                     <div class="card-header bg-light-subtle border-bottom d-flex justify-content-end align-items-center py-2 px-3">
@@ -74,30 +128,23 @@
                                 <i class="bi bi-pencil"></i>
                             </a>
 
-                            @{
-                                var modalId = $"deleteBlockModal-{block.Id}";
-                            }
-
-                            <!-- Butonul care deschide popup-ul -->
                             <button type="button"
                                     class="btn btn-sm btn-outline-danger rounded-circle d-inline-flex align-items-center justify-content-center"
                                     style="width: 32px; height: 32px;"
                                     title="Delete block"
                                     data-bs-toggle="modal"
-                                    data-bs-target="#@modalId"
+                                    data-bs-target="#@deleteBlockModalId"
                                     data-toggle="modal"
-                                    data-target="#@modalId">
+                                    data-target="#@deleteBlockModalId">
                                 <i class="bi bi-trash"></i>
                             </button>
 
-                            <!-- Modal -->
-                            <div class="modal fade" id="@modalId" tabindex="-1" role="dialog" aria-labelledby="@($"{modalId}-label")" aria-hidden="true">
+                            <div class="modal fade" id="@deleteBlockModalId" tabindex="-1" role="dialog" aria-labelledby="@($"{deleteBlockModalId}-label")" aria-hidden="true">
                                 <div class="modal-dialog" role="document">
                                     <div class="modal-content">
                                         <div class="modal-header">
-                                            <h5 class="modal-title" id="@($"{modalId}-label")">Confirm deletion</h5>
-                                            <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close">
-                                            </button>
+                                            <h5 class="modal-title" id="@($"{deleteBlockModalId}-label")">Confirm deletion</h5>
+                                            <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
                                         </div>
                                         <div class="modal-body">
                                             Are you sure you want to delete this <strong>@block.Type.ToString().ToLower()</strong> block? This action cannot be undone.
@@ -163,7 +210,7 @@
         </div>
     }
 
-    <!-- Centered Block Inserter (always positioned below existing blocks) -->
+    <!-- Centered Block Inserter -->
     <div id="blockInserterWrapper" class="my-4">
         <div id="blockTypeSelector" class="d-flex justify-content-center align-items-center flex-wrap gap-2 py-2">
             <button type="button"
@@ -204,12 +251,11 @@
                 <button type="button" class="btn-close btn-cancel-block" aria-label="Close"></button>
             </div>
             <div class="card-body p-4">
-
                 @if (TempData["TextBlockError"] is string textError && !string.IsNullOrWhiteSpace(textError))
                 {
                     <div class="alert alert-danger py-2 mb-3" role="alert">@textError</div>
                 }
-                @if (TempData["TextLengthError"] is string lengthError)
+                @if (TempData["TextLengthError"] is string lengthError && !string.IsNullOrWhiteSpace(lengthError))
                 {
                     <div class="alert alert-danger py-2 mb-2" role="alert">@lengthError</div>
                 }
@@ -306,78 +352,7 @@
         </div>
     </div>
 </div>
-<script>
-    (function () {
-        var selector = document.getElementById('blockTypeSelector');
-        var btnText = document.getElementById('btnChooseText');
-        var btnImage = document.getElementById('btnChooseImage');
-        var btnEmbed = document.getElementById('btnChooseEmbed');
 
-        var panelText = document.getElementById('panelTextBlock');
-        var panelImage = document.getElementById('panelImageBlock');
-        var panelEmbed = document.getElementById('panelEmbedBlock');
-
-        var cancelButtons = document.querySelectorAll('.btn-cancel-block');
-
-        function hideAllPanels() {
-            if (panelText) panelText.classList.add('d-none');
-            if (panelImage) panelImage.classList.add('d-none');
-            if (panelEmbed) panelEmbed.classList.add('d-none');
-        }
-
-        function showTextPanel() {
-            if (!selector || !panelText) return;
-            selector.classList.add('d-none');
-            hideAllPanels();
-            panelText.classList.remove('d-none');
-            panelText.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-
-        function showImagePanel() {
-            if (!selector || !panelImage) return;
-            selector.classList.add('d-none');
-            hideAllPanels();
-            panelImage.classList.remove('d-none');
-            panelImage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-
-        function showEmbedPanel() {
-            if (!selector || !panelEmbed) return;
-            selector.classList.add('d-none');
-            hideAllPanels();
-            panelEmbed.classList.remove('d-none');
-            panelEmbed.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-
-        function resetInserter() {
-            hideAllPanels();
-            if (selector) {
-                selector.classList.remove('d-none');
-            }
-        }
-
-        if (btnText) btnText.addEventListener('click', showTextPanel);
-        if (btnImage) btnImage.addEventListener('click', showImagePanel);
-        if (btnEmbed) btnEmbed.addEventListener('click', showEmbedPanel);
-
-        cancelButtons.forEach(function (btn) {
-            btn.addEventListener('click', resetInserter);
-        });
-
-        var textForm = document.getElementById('addTextBlockForm');
-        
-
-        if (textForm) {
-            textForm.addEventListener('submit', function () {
-                var textInput = document.getElementById('textContentInput');
-                var quillEditor = document.querySelector('#quillEditor .ql-editor');
-                if (!textInput || !quillEditor) return;
-
-                textInput.setAttribute('value', quillEditor.innerHTML);
-            });
-        }
-    })();
-</script>
 @section Styles {
     <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet" />
 }
