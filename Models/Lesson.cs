@@ -54,6 +54,7 @@ namespace MiniELearning.Models
         [Required]
         public LessonBlockType Type{  get; set; } //tipul de bloc
 
+        [StringLength(5000, ErrorMessage = "This section is a bit too long (maximum 5000 characters). Try splitting the text into two smaller blocks to continue.")]
         public string? TextContent {  get; set; }//text simplu sau html
 
         public string? MediaPath {  get; set; } //imagine sau video uploadat direct in app
