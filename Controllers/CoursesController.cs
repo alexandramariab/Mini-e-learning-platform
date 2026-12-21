@@ -161,6 +161,7 @@ namespace MiniELearning.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Course requestCourse)
         {
             Course? c = await db.Courses
@@ -170,21 +171,28 @@ namespace MiniELearning.Controllers
             {
                 return NotFound();
             }
+
+            // D1-07: wrong data duce la the form again
+            if (!ModelState.IsValid)
+            {
+                requestCourse.CategoryList = await GetAllCategories();
+                return View(requestCourse);
+            }
+
             try
             {
                 c.Title = requestCourse.Title;
                 c.Description = requestCourse.Description;
                 c.MaxEnrollments = requestCourse.MaxEnrollments;
                 c.Level = requestCourse.Level;
-                if (c.Status == Status.Rejected)
-                {
-                    c.Status = Status.Pending;
-                }
+                // D1-07: after every edit the course goes back to "Pending"
+                // and leaves the catalog until it is approved again.
+                c.Status = Status.Pending;
                 c.CategoryId = requestCourse.CategoryId;
 
                 await db.SaveChangesAsync();
-                TempData["SuccessMessage"] = "The course was edited successfully.";
-                return RedirectToAction("Index");
+                TempData["SuccessMessage"] = "The course was saved and is waiting for approval again.";
+                return RedirectToAction("Show", new { id = c.Id });
             }
             catch (Exception)
             {
