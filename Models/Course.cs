@@ -61,7 +61,12 @@ namespace MiniELearning.Models
         [NotMapped]
         public IEnumerable<SelectListItem> CategoryList { get; set; } = Enumerable.Empty<SelectListItem>();
 
-        
+        // D1-11 the owner of the course 
+        public string? UserId { get; set; }
+
+        // un curs apartine unui user
+        public virtual ApplicationUser? User { get; set; }
+
         //lista de lectii corespunzatoare
         public ICollection<Lesson> Lessons { get; set; } = new List<Lesson>();
     }

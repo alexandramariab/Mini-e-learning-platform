@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using MiniELearning.Models;
 
 namespace MiniELearning.Data
@@ -6,6 +7,91 @@ namespace MiniELearning.Data
     // D1-10
     public static class SeedData
     {
+        // D1-11: fixed Ids
+        private const string AdminRoleId = "3f1c2a9e-6b7d-4e21-9c84-0a5d7e3b1f10";
+        private const string InstructorRoleId = "3f1c2a9e-6b7d-4e21-9c84-0a5d7e3b1f11";
+        private const string StudentRoleId = "3f1c2a9e-6b7d-4e21-9c84-0a5d7e3b1f12";
+
+        private const string AdminUserId = "7a8d4c21-5e3f-4b9a-8d16-2c7e9f0a4b20";
+        public const string InstructorUserId = "7a8d4c21-5e3f-4b9a-8d16-2c7e9f0a4b21";
+        private const string StudentUserId = "7a8d4c21-5e3f-4b9a-8d16-2c7e9f0a4b22";
+
+        // rolurile+ un cont pt fiecare rol
+        public static void Initialize(IServiceProvider serviceProvider)
+        {
+            using (var context = new ApplicationDbContext(
+                serviceProvider.GetRequiredService<DbContextOptions<ApplicationDbContext>>()))
+            {
+               
+                if (context.Roles.Any())
+                {
+                    return;
+                }
+
+                // creare roluri
+                context.Roles.AddRange(
+                    new IdentityRole { Id = AdminRoleId, Name = "Admin", NormalizedName = "Admin".ToUpper() },
+                    new IdentityRole { Id = InstructorRoleId, Name = "Instructor", NormalizedName = "Instructor".ToUpper() },
+                    new IdentityRole { Id = StudentRoleId, Name = "Student", NormalizedName = "Student".ToUpper() }
+                );
+
+                // parolele ca hash
+                var hasher = new PasswordHasher<ApplicationUser>();
+
+                // un cont for each role
+                context.Users.AddRange(
+                    new ApplicationUser
+                    {
+                        Id = AdminUserId,
+                        FirstName = "Admin",
+                        LastName = "MiniELearning",
+                        UserName = "admin@minielearning.com",
+                        NormalizedUserName = "ADMIN@MINIELEARNING.COM",
+                        Email = "admin@minielearning.com",
+                        NormalizedEmail = "ADMIN@MINIELEARNING.COM",
+                        EmailConfirmed = true,
+                        SecurityStamp = Guid.NewGuid().ToString(),
+                        PasswordHash = hasher.HashPassword(null!, "Admin1!")
+                    },
+                    new ApplicationUser
+                    {
+                        Id = InstructorUserId,
+                        FirstName = "Ana",
+                        LastName = "Popescu",
+                        UserName = "instructor@minielearning.com",
+                        NormalizedUserName = "INSTRUCTOR@MINIELEARNING.COM",
+                        Email = "instructor@minielearning.com",
+                        NormalizedEmail = "INSTRUCTOR@MINIELEARNING.COM",
+                        EmailConfirmed = true,
+                        SecurityStamp = Guid.NewGuid().ToString(),
+                        PasswordHash = hasher.HashPassword(null!, "Instructor1!")
+                    },
+                    new ApplicationUser
+                    {
+                        Id = StudentUserId,
+                        FirstName = "Mihai",
+                        LastName = "Ionescu",
+                        UserName = "student@minielearning.com",
+                        NormalizedUserName = "STUDENT@MINIELEARNING.COM",
+                        Email = "student@minielearning.com",
+                        NormalizedEmail = "STUDENT@MINIELEARNING.COM",
+                        EmailConfirmed = true,
+                        SecurityStamp = Guid.NewGuid().ToString(),
+                        PasswordHash = hasher.HashPassword(null!, "Student1!")
+                    }
+                );
+
+                
+                context.UserRoles.AddRange(
+                    new IdentityUserRole<string> { RoleId = AdminRoleId, UserId = AdminUserId },
+                    new IdentityUserRole<string> { RoleId = InstructorRoleId, UserId = InstructorUserId },
+                    new IdentityUserRole<string> { RoleId = StudentRoleId, UserId = StudentUserId }
+                );
+
+                context.SaveChanges();
+            }
+        }
+
         public static async Task InitializeAsync(ApplicationDbContext db)
         {
             if (await db.Categories.AnyAsync())
@@ -26,6 +112,7 @@ namespace MiniELearning.Data
                 Level = Level.Beginner,
                 Status = Status.Approved,
                 Category = programming,
+                UserId = InstructorUserId,
                 Lessons = new List<Lesson>
                 {
                     NewLesson(1, "Variables and data types",
@@ -46,6 +133,7 @@ namespace MiniELearning.Data
                 Level = Level.Beginner,
                 Status = Status.Approved,
                 Category = design,
+                UserId = InstructorUserId,
                 Lessons = new List<Lesson>
                 {
                     NewLesson(1, "Layout and alignment",
