@@ -79,6 +79,24 @@ public class CoursesController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles ="Instructor")]
+    public async Task<IActionResult> InstructorsCourses()
+    {
+        var userId = _userManager.GetUserId(User);
+
+        var mycourses = await db.Courses.Include(c => c.Category)
+                                   .OrderBy(c => c.Title)
+                                   .Where(c => c.UserId == userId) 
+                                   //instructorul care a creat cursul este cel care apeleaza metoda
+                                   .ToListAsync();
+        if (mycourses is null)
+        {
+            return NotFound();
+        }
+        return View(mycourses);
+    }
+
+    [HttpGet]
     [Authorize(Roles ="Instructor,Admin")]
     public async Task<IActionResult> Create()
     {
@@ -288,6 +306,7 @@ public class CoursesController : Controller
         TempData["SuccessMessage"] = "The course was deleted successfully.";
         return RedirectToAction("Index", "Courses");
     }
+
 
     [NonAction]
     public async Task<IEnumerable<SelectListItem>> GetAllCategories()

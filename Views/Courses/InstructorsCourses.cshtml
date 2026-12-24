@@ -1,0 +1,219 @@
+﻿@model MiniELearning.Models.Course
+@using System.Text.RegularExpressions
+@using MiniELearning.Models
+
+@{
+    ViewBag.Title = "Courses";
+    var statusClass = Model.Status.ToString() switch
+    {
+        "Approved" => "bg-success text-white",
+        "Rejected" => "bg-danger text-white",
+        _ => "bg-light text-dark" // Pentru Pending
+    };
+}
+<div class="container my-5" style="max-width: 1200px; font-family: 'Inter', system-ui, -apple-system, sans-serif;">
+
+    <div class="card bg-dark text-white border-0 overflow-hidden shadow-lg rounded-4">
+
+        <!-- Partea de sus: Imagine orizontală cu titlul centrat și suprapus -->
+        <div class="position-relative" style="height: 300px;">
+            <img class="w-100 h-100"
+                 src="@(!string.IsNullOrEmpty(Model.ImagePath) ? Model.ImagePath : "/images/espresso.jpg")"
+                 alt="@Model.Title"
+                 style="object-fit: cover; filter: brightness(0.45);">
+
+            <!-- Titlul centrat la mijloc pe imagine -->
+            <div class="position-absolute top-50 start-50 translate-middle text-center w-100 px-3" style="z-index: 1;">
+                <h1 class="fw-bold text-white display-5 mb-0" style="letter-spacing: -0.5px; text-shadow: 0 3px 10px rgba(0,0,0,0.8);">
+                    @Model.Title
+                </h1>
+            </div>
+        </div>
+
+        <!-- Corpul cardului  -->
+        <div class="card-body bg-body text-dark p-4 p-md-5">
+
+            <!-- Bara cu detaliile cursului -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 px-4 py-3 rounded-3 mb-4 text-white"
+                 style="background: rgba(20, 20, 20, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1);">
+
+                <span class="small d-flex align-items-center fw-normal" style="letter-spacing: 0.3px;">
+                    <i class="bi bi-folder2 text-info me-2 fs-6"></i> <span>Category: <strong>@Model.Category.Name</strong></span>
+                </span>
+
+                <span class="small d-flex align-items-center fw-normal" style="letter-spacing: 0.3px;">
+                    <i class="bi bi-people text-success me-2 fs-6"></i> <span>@Model.MaxEnrollments maximum enrollments</span>
+                </span>
+
+                <span class="small d-flex align-items-center fw-normal" style="letter-spacing: 0.3px;">
+                    <i class="bi bi-bar-chart-fill text-warning me-2 fs-6"></i> <span>Level: <strong>@Model.Level</strong></span>
+                </span>
+
+                <span class="badge @statusClass px-3 py-1.5 rounded-pill fw-medium" style="font-size: 0.75rem; letter-spacing: 0.5px; text-transform: uppercase;">
+                    @Model.Status
+                </span>
+            </div>
+
+            <!-- Descrierea cursului -->
+            <!--moderation status and feedback -->
+            @if (Model.Status == Status.Rejected)
+            {
+                <div class="alert alert-danger mb-4">
+                    <strong>This course was rejected.</strong>
+                    @if (!string.IsNullOrWhiteSpace(Model.AdminFeedback))
+                    {
+                        <div class="mt-1">Feedback: @Model.AdminFeedback</div>
+                    }
+                    <div class="mt-1 small">Edit the course to send it back for review.</div>
+                </div>
+            }
+            else if (Model.Status == Status.Pending)
+            {
+                <div class="alert alert-info mb-4">
+                    This course is waiting for approval and is not visible in the catalog yet.
+                    @if (!string.IsNullOrWhiteSpace(Model.AdminFeedback))
+                    {
+                        <div class="mt-1">Previous feedback: @Model.AdminFeedback</div>
+                    }
+                </div>
+            }
+
+
+            <!-- Butonul de editare + stergere de la final -->
+            <div class="d-flex flex-row justify-content-between align-items-center">
+                <a asp-controller="Courses" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-success px-4 py-2">
+                    <i class="bi bi-pencil-square me-1"></i> Edit the course
+                </a>
+
+                <a asp-controller="Lessons" asp-action="Create" asp-route-courseId="@Model.Id" class="btn btn-success px-4 py-2">
+                    <i class="bi bi-pencil-square me-1"></i> Add a new lesson
+                </a>
+
+                @{
+                    var modalId = $"deleteModal-{Model.Id}";
+                }
+
+                <!-- Butonul care deschide popup-ul -->
+                <button type="button"
+                        class="btn btn-danger px-4 py-2"
+                        data-bs-toggle="modal"
+                        data-bs-target="#@modalId"
+                        data-toggle="modal"
+                        data-target="#@modalId">
+                    <i class="bi bi-trash me-1"></i> Delete the course
+                </button>
+
+                <!-- Modal -->
+                <div class="modal fade" id="@modalId" tabindex="-1" role="dialog" aria-labelledby="@($"{modalId}-label")" aria-hidden="true">
+                    <div class="modal-dialog" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="@($"{modalId}-label")">Confirm deletion</h5>
+                                <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close">
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                Are you sure you want to delete <strong>@Model.Title</strong>? This action cannot be undone.
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+
+                                <form method="post" asp-controller="Courses" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="bi bi-trash me-1"></i> Yes, delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <br /><br />
+
+            
+            <!-- LECTII -->
+            @if (Model.Lessons != null && Model.Lessons.Any())
+            {
+                var orderedLessons = Model.Lessons.OrderBy(l => l.OrdNum).ToList();
+
+                <div class="accordion accordion-flush" id="lessonsAccordion">
+                    @for (int i = 0; i < orderedLessons.Count; i++)
+                    {
+                        var lesson = orderedLessons[i];
+                        var headingId = $"heading-{lesson.Id}";
+
+                        int textBlocksCount = lesson.Blocks?
+                            .Count(b => b.Type == LessonBlockType.Text && !string.IsNullOrWhiteSpace(b.TextContent)) ?? 0;
+
+                        int imagesCount = lesson.Blocks?
+                            .Count(b => b.Type == LessonBlockType.Image) ?? 0;
+
+                        int videosCount = lesson.Blocks?
+                            .Count(b => b.Type == LessonBlockType.Video) ?? 0;
+
+                        int totalBlocksCount = textBlocksCount + imagesCount + videosCount;
+
+                        <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
+                            <h2 class="accordion-header d-flex align-items-center justify-content-between bg-white px-4 py-3" id="@headingId">
+                                <div class="d-flex align-items-center flex-wrap me-3">
+                                    <a asp-controller="Lessons"
+                                       asp-action="Show"
+                                       asp-route-id="@lesson.Id"
+                                       class="btn btn-sm bg-primary-subtle text-primary border border-primary-subtle me-3 px-3 rounded-pill">
+                                        Lesson @lesson.OrdNum.ToString("00")
+                                    </a>
+
+                                    <a asp-controller="Lessons"
+                                       asp-action="Show"
+                                       asp-route-id="@lesson.Id"
+                                       class="text-decoration-none text-dark fs-6 fw-semibold">
+                                        @lesson.Title
+                                    </a>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                    @if (totalBlocksCount == 0)
+                                    {
+                                        <span class="d-inline-flex align-items-center gap-1 bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-1"
+                                              style="font-size: 0.8rem;"
+                                              title="This lesson has no content">
+                                            <i class="bi bi-exclamation-triangle-fill"></i>
+                                            <span class="fw-semibold">No content</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        @if (imagesCount > 0)
+                                        {
+                                            <span class="d-inline-flex align-items-center gap-1 bg-success-subtle text-success rounded-circle justify-content-center"
+                                                  style="width: 34px; height: 34px; font-size: 0.8rem;"
+                                                  title="@imagesCount @(imagesCount == 1 ? "image" : "images")">
+                                                <i class="bi bi-image"></i>
+                                                <span class="fw-semibold">@imagesCount</span>
+                                            </span>
+                                        }
+
+                                        @if (videosCount > 0)
+                                        {
+                                            <span class="d-inline-flex align-items-center gap-1 bg-danger-subtle text-danger rounded-circle justify-content-center"
+                                                  style="width: 34px; height: 34px; font-size: 0.8rem;"
+                                                  title="@videosCount video/embed @(videosCount == 1 ? "block" : "blocks")">
+                                                <i class="bi bi-play-circle"></i>
+                                                <span class="fw-semibold">@videosCount</span>
+                                            </span>
+                                        }
+                                    }
+                                </div>
+                            </h2>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">No lessons added to this course yet.</p>
+            }
+        </div>
+    </div>
+</div>
