@@ -40,6 +40,9 @@ namespace MiniELearning.Areas.Identity.Pages.Account
 
         public string ReturnUrl { get; set; }
 
+        // D1-14: true when the visitor was sent here from a page or a button that needs an account
+        public bool ShowContinueMessage => !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl != Url.Content("~/");
+
         public IList<AuthenticationScheme> ExternalLogins { get; set; }
 
         public class InputModel
@@ -81,6 +84,7 @@ namespace MiniELearning.Areas.Identity.Pages.Account
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
             returnUrl ??= Url.Content("~/");
+            ReturnUrl = returnUrl; // D1-14: keep the address when the form has errors
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
             if (ModelState.IsValid)
             {

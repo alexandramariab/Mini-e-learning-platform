@@ -3,6 +3,10 @@
 @{
     ViewData["Title"] = "Log in";
 }
+@if (Model.ShowContinueMessage)
+{
+    <div class="alert alert-info text-center" role="alert">To continue, log in or create an account.</div>
+}
 
 <div class="row justify-content-center">
     <div class="col-md-6 col-lg-4">

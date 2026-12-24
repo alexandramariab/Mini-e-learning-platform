@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniELearning.Data;
 using MiniELearning.Models;
 
 namespace MiniELearning.Controllers;
 
+[Authorize] // D1-14: visitors are sent to Login
 public class LessonsController : Controller
 {
     private readonly ApplicationDbContext db;
