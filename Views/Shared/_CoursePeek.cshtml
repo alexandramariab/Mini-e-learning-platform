@@ -5,7 +5,7 @@
     {
         "Approved" => "bg-success text-white",
         "Rejected" => "bg-danger text-white",
-        _ => "bg-light text-dark" // Pentru Pending sau orice altă valoare implicită
+        _ => "bg-light text-dark" // Pentru Pending
     };
 }
 
@@ -16,7 +16,7 @@
              alt="@Model.Title"
              style="height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; filter: brightness(0.45); transition: transform 0.5s ease;">
 
-        <!-- Conținutul suprapus -->
+        <!-- Continutul suprapus -->
         <div class="card-img-overlay d-flex flex-column justify-content-between p-4 p-md-5" style="z-index: 1;">
 
             <!-- Partea de sus: Titlu, Descriere cu Scroll & Buton -->
@@ -44,15 +44,24 @@
                  style="background: rgba(20, 20, 20, 0.65); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); font-family: 'Inter', system-ui, -apple-system, sans-serif;">
 
                 <span class="text-white small d-flex align-items-center fw-normal" style="letter-spacing: 0.3px;">
-                    <i class="bi bi-folder2 text-info me-2 fs-6"></i> <span>Category: <strong>@Model.Category?.Name</strong></span>
+                    <i class="bi bi-folder2 text-info me-2 fs-6"></i> 
+                    <span>Category: <strong>@Model.Category?.Name</strong></span>
                 </span>
 
                 <span class="text-white small d-flex align-items-center fw-normal" style="letter-spacing: 0.3px;">
-                    <i class="bi bi-people text-success me-2 fs-6"></i> <span>@Model.MaxEnrollments maximum enrollments</span>
+                    <i class="bi bi-people text-success me-2 fs-6"></i> 
+                    <span>@Model.MaxEnrollments maximum enrollments</span>
                 </span>
 
                 <span class="text-white small d-flex align-items-center fw-normal" style="letter-spacing: 0.3px;">
-                    <i class="bi bi-bar-chart-fill text-warning me-2 fs-6"></i> <span>Level: <strong>@Model.Level</strong></span>
+                    <i class="bi bi-bar-chart-fill text-warning me-2 fs-6"></i> 
+                    <span>Level: <strong>@Model.Level</strong></span>
+                </span>
+
+                @*instructorul care a creat cursul*@
+                <span class="text-white small d-flex align-items-center fw-normal" style="letter-spacing: 0.3px;">
+                    <i class="bi bi-person text-warning me-2 fs-6"></i> 
+                    <span>Owner: <strong>@Model.User?.UserName</strong></span>
                 </span>
 
                 <span class="badge @statusClass px-3 py-1.5 rounded-pill fw-medium" style="font-size: 0.75rem; letter-spacing: 0.5px; text-transform: uppercase;">

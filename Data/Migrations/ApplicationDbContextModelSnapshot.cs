@@ -422,7 +422,7 @@ namespace MiniELearning.Data.Migrations
                         .IsRequired();
 
                     b.HasOne("MiniELearning.Models.ApplicationUser", "User")
-                        .WithMany()
+                        .WithMany("Courses")
                         .HasForeignKey("UserId");
 
                     b.Navigation("Category");
@@ -450,6 +450,11 @@ namespace MiniELearning.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Lesson");
+                });
+
+            modelBuilder.Entity("MiniELearning.Models.ApplicationUser", b =>
+                {
+                    b.Navigation("Courses");
                 });
 
             modelBuilder.Entity("MiniELearning.Models.Category", b =>

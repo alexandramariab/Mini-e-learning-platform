@@ -1,307 +1,344 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering; // SelectListItem (lista pentru dropdown)
 using Microsoft.EntityFrameworkCore; // Include(), ToListAsync(), FirstOrDefaultAsync() etc.
 using MiniELearning.Data;
 using MiniELearning.Models;
 
-namespace MiniELearning.Controllers
+namespace MiniELearning.Controllers;
+
+[Authorize]
+public class CoursesController : Controller
 {
-    public class CoursesController : Controller
+    private readonly ApplicationDbContext db;
+    private readonly IWebHostEnvironment _env;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
+
+
+    public CoursesController(ApplicationDbContext context, 
+                                IWebHostEnvironment env,
+                                UserManager<ApplicationUser> userManager,
+                                RoleManager<IdentityRole> roleManager)
     {
-        private readonly ApplicationDbContext db;
+        db = context;
+        _env = env;
+        _userManager = userManager;
+        _roleManager = roleManager;
+    }
 
-        private readonly IWebHostEnvironment _env;
+    [HttpGet]
+    [Authorize(Roles ="Admin")]
+    public async Task<IActionResult> Index(int page = 1) //ALL COURSES PAGE (si cele pending/rejected)
+    {
+        const int pageSize = 1;
+        if (page < 1) page = 1;
 
-        public CoursesController(ApplicationDbContext context, IWebHostEnvironment env)
+        var query = db.Courses.Include(c => c.Category)
+                              .Include(u => u.User) //instructorul care a creat cursul
+                              .OrderBy(c => c.Title);
+
+        var totalCount = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        if (totalPages > 0 && page > totalPages)
+            page = totalPages;
+
+        var courses = await query
+                                .Skip((page - 1) * pageSize)
+                                .Take(pageSize)
+                                .ToListAsync();
+
+        ViewBag.CurrentPage = page;
+        ViewBag.TotalPages = totalPages;
+
+
+        return View(courses);
+    }
+
+    [HttpGet]
+    [Authorize(Roles ="Admin,Instructor,Student")]
+    public async Task<IActionResult> Show(int id)
+    {
+        Course? c = await db.Courses
+                            .Include(e => e.Category)
+                            .Include(u => u.User) //instructorul care a creat cursul
+                            .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
+                                .ThenInclude(l => l.Blocks)
+                            .FirstOrDefaultAsync(c => c.Id==id);
+        if (c is null)
         {
-            db = context;
-            _env = env;
-
+            return NotFound();
         }
-
-        public async Task<IActionResult> Index(int page = 1)
+        if (TempData.ContainsKey("message"))
         {
-            const int pageSize = 1;
-            if (page < 1) page = 1;
-
-            var query = db.Courses.Include(c => c.Category)
-                                  .OrderBy(c => c.Title);
-
-            var totalCount = await query.CountAsync();
-            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
-
-            if (totalPages > 0 && page > totalPages)
-                page = totalPages;
-
-            var courses = await query
-                                    .Skip((page - 1) * pageSize)
-                                    .Take(pageSize)
-                                    .ToListAsync();
-
-            ViewBag.CurrentPage = page;
-            ViewBag.TotalPages = totalPages;
-
-
-            return View(courses);
+            ViewBag.Message = TempData["message"];
         }
+        return View(c);
+    }
 
-        public async Task<IActionResult> Show(int id)
+    [HttpGet]
+    [Authorize(Roles ="Instructor,Admin")]
+    public async Task<IActionResult> Create()
+    {
+        var course = new Course
         {
-            Course? c = await db.Courses
-                                .Include(e => e.Category)
-                                .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
-                                    .ThenInclude(l => l.Blocks)
-                                .FirstOrDefaultAsync(c => c.Id==id);
-            if (c is null)
+            CategoryList = await GetAllCategories()
+        };
+        return View(course);
+    }
+
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Instructor,Admin")]
+    public async Task<IActionResult> Create(Course course, IFormFile? Image)
+    {
+        course.UserId = _userManager.GetUserId(User); 
+
+        try
+        {
+            if (Image != null && Image.Length > 0)
             {
-                return NotFound();
+                var validationError = ValidateImageFile(Image); //metoda helper
+
+                if (validationError != null)
+                {
+                    ModelState.AddModelError("ImagePath", validationError);
+                    course.CategoryList = await GetAllCategories();
+                    return View(course);
+                }
+
+                course.ImagePath = await SaveImageAsync(Image); //metoda helper
             }
-            if (TempData.ContainsKey("message"))
+            else if (string.IsNullOrWhiteSpace(course.ImagePath))
             {
-                ViewBag.Message = TempData["message"];
+                course.ImagePath = Course.DefaultImagePath;
             }
-            return View(c);
-        }
 
-        [HttpGet]
-        public async Task<IActionResult> Create()
-        {
-            var course = new Course
+            ModelState.Remove(nameof(course.ImagePath));
+
+            if (TryValidateModel(course))
             {
-                CategoryList = await GetAllCategories()
-            };
+                db.Courses.Add(course);
+                await db.SaveChangesAsync();
+                TempData["SuccessMessage"] = "The course was added successfully.";
+                return RedirectToAction("Show", "Courses", new { id = course.Id});
+            }
+            course.CategoryList = await GetAllCategories();
             return View(course);
         }
-
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Course course, IFormFile? Image)
+        catch(Exception ex)
         {
-            const string defaultImagePath = "/images/espresso.jpg";
+            ModelState.AddModelError("", "A apărut o eroare la salvarea imaginii: " + ex.Message);
+            course.CategoryList = await GetAllCategories();
+            return View(course);
+        }
+    }
 
-            try
-            {
-                if (Image != null && Image.Length > 0)
-                {
-                    var validationError = ValidateImageFile(Image); //metoda helper
-
-                    if (validationError != null)
-                    {
-                        ModelState.AddModelError("ImagePath", validationError);
-                        course.CategoryList = await GetAllCategories();
-                        return View(course);
-                    }
-
-                    course.ImagePath = await SaveImageAsync(Image); //metoda helper
-                }
-                else if (string.IsNullOrWhiteSpace(course.ImagePath))
-                {
-                    course.ImagePath = defaultImagePath;
-                }
-
-                ModelState.Remove(nameof(course.ImagePath));
-
-                if (TryValidateModel(course))
-                {
-                    db.Courses.Add(course);
-                    await db.SaveChangesAsync();
-                    TempData["SuccessMessage"] = "The course was added successfully.";
-                    return RedirectToAction("Show", "Courses", new { id = course.Id});
-                }
-                course.CategoryList = await GetAllCategories();
-                return View(course);
-            }
-            catch(Exception ex)
-            {
-                ModelState.AddModelError("", "A apărut o eroare la salvarea imaginii: " + ex.Message);
-                course.CategoryList = await GetAllCategories();
-                return View(course);
-            }
+    [HttpGet]
+    [Authorize(Roles ="Instructor,Admin")]
+    public async Task<IActionResult> Edit(int id)
+    {
+        Course? c = await db.Courses
+                            .Include(e => e.Category)
+                            .FirstOrDefaultAsync(e => e.Id == id);
+        if(c is null)
+        {
+            return NotFound();
         }
 
-        public async Task<IActionResult> Edit(int id)
+        //doar adminul si userul care a creat cursul il poate si modifica
+        if(c.UserId == _userManager.GetUserId(User) || User.IsInRole("Admin"))
         {
-            Course? c = await db.Courses
-                                .Include(e => e.Category)
-                                .FirstOrDefaultAsync(e => e.Id == id);
-            if(c is null)
-            {
-                return NotFound();
-            }
             c.CategoryList = await GetAllCategories();
 
             return View(c);
         }
+        return Forbid();
+        
+    }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Course requestCourse, IFormFile? Image)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Instructor,Admin")]
+    public async Task<IActionResult> Edit(int id, Course requestCourse, IFormFile? Image)
+    {
+        Course? c = await db.Courses
+                            .Include(e => e.Category)
+                            .FirstOrDefaultAsync(e => e.Id == id);
+        if (c is null)
         {
-            Course? c = await db.Courses
-                                .Include(e => e.Category)
-                                .FirstOrDefaultAsync(e => e.Id == id);
-            if (c is null)
+            return NotFound();
+        }
+
+        //daca userul nu are drepturi de editare
+        if (c.UserId != _userManager.GetUserId(User) && !User.IsInRole("Admin"))
+        {
+            return Forbid();
+        }
+
+        // D1-07: wrong data duce la the form again
+        if (!ModelState.IsValid)
+        {
+            requestCourse.CategoryList = await GetAllCategories();
+            return View(requestCourse);
+        }
+
+        try
+        {
+            c.Title = requestCourse.Title;
+            c.Description = requestCourse.Description;
+            c.MaxEnrollments = requestCourse.MaxEnrollments;
+            c.Level = requestCourse.Level;
+            // D1-07: after every edit the course goes back to "Pending"
+            // and leaves the catalog until it is approved again.
+            c.Status = Status.Pending;
+            c.CategoryId = requestCourse.CategoryId;
+
+            ModelState.Clear();
+
+            if (Image != null && Image.Length > 0)
             {
-                return NotFound();
-            }
-            const string defaultImagePath = "/images/espresso.jpg";
-
-            // D1-07: wrong data duce la the form again
-            if (!ModelState.IsValid)
-            {
-                requestCourse.CategoryList = await GetAllCategories();
-                return View(requestCourse);
-            }
-
-            try
-            {
-                c.Title = requestCourse.Title;
-                c.Description = requestCourse.Description;
-                c.MaxEnrollments = requestCourse.MaxEnrollments;
-                c.Level = requestCourse.Level;
-                // D1-07: after every edit the course goes back to "Pending"
-                // and leaves the catalog until it is approved again.
-                c.Status = Status.Pending;
-                c.CategoryId = requestCourse.CategoryId;
-
-                ModelState.Clear();
-
-                if (Image != null && Image.Length > 0)
+                var validationError = ValidateImageFile(Image); //helper
+                
+                if (validationError != null)
                 {
-                    var validationError = ValidateImageFile(Image); //helper
-                    
-                    if (validationError != null)
-                    {
-                        ModelState.AddModelError("ImagePath", validationError);
-                        c.CategoryList = await GetAllCategories();
-                        return View(c);
-                    }
-
-                    c.ImagePath = await SaveImageAsync(Image); //helper
-                }
-                else if (string.IsNullOrWhiteSpace(c.ImagePath))
-                {
-                    c.ImagePath = defaultImagePath;
-                }
-
-                TryValidateModel(c);
-
-                if (!ModelState.IsValid)
-                {
+                    ModelState.AddModelError("ImagePath", validationError);
                     c.CategoryList = await GetAllCategories();
                     return View(c);
                 }
 
-                await db.SaveChangesAsync();
-                TempData["SuccessMessage"] = "The course was saved and is waiting for approval again.";
-                return RedirectToAction("Show", new { id = c.Id });
+                c.ImagePath = await SaveImageAsync(Image); //helper
             }
-            catch (Exception e)
+            else if (string.IsNullOrWhiteSpace(c.ImagePath))
             {
-                ModelState.AddModelError("", "A apărut o eroare la editarea cursului: " + e.Message);
+                c.ImagePath = Course.DefaultImagePath;
+            }
+
+            TryValidateModel(c);
+
+            if (!ModelState.IsValid)
+            {
                 c.CategoryList = await GetAllCategories();
                 return View(c);
             }
+
+            await db.SaveChangesAsync();
+            TempData["SuccessMessage"] = "The course was saved and is waiting for approval again.";
+            return RedirectToAction("Show", new { id = c.Id });
+        }
+        catch (Exception e)
+        {
+            ModelState.AddModelError("", "A apărut o eroare la editarea cursului: " + e.Message);
+            c.CategoryList = await GetAllCategories();
+            return View(c);
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles ="Admin,Instructor")]
+    public async Task<IActionResult> Delete(int id)
+    {
+
+        Course? c = await db.Courses.FindAsync(id);
+        if (c is null)
+        {
+            return NotFound();
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(int id)
+        //daca userul nu are drepturi de editare
+        if (c.UserId != _userManager.GetUserId(User) && !User.IsInRole("Admin"))
         {
-            const string defaultImagePath = "/images/espresso.jpg";
+            return Forbid();
+        }
 
-            Course? c = await db.Courses.FindAsync(id);
-            if (c is null)
+        if (!string.IsNullOrWhiteSpace(c.ImagePath))
+        {
+            var normalizedDbPath = c.ImagePath.Trim().Replace('\\', '/');
+            var normalizedDefaultPath = Course.DefaultImagePath.Trim().Replace('\\', '/');
+
+            bool isDefaultImage =
+                string.Equals(normalizedDbPath, normalizedDefaultPath, StringComparison.OrdinalIgnoreCase) || normalizedDbPath
+                        .EndsWith(normalizedDefaultPath, StringComparison.OrdinalIgnoreCase);
+
+            if (!isDefaultImage)
             {
-                return NotFound();
-            }
+                var imagesRoot = Path.GetFullPath(Path.Combine(_env.WebRootPath, "images"));
+                var relativePath = normalizedDbPath.TrimStart('/');
+                var candidatePath = Path.GetFullPath(Path.Combine(_env.WebRootPath, relativePath));
 
-            if (!string.IsNullOrWhiteSpace(c.ImagePath))
-            {
-                var normalizedDbPath = c.ImagePath.Trim().Replace('\\', '/');
-                var normalizedDefaultPath = defaultImagePath.Trim().Replace('\\', '/');
+                // Verificam ca fișierul se afla efectiv în wwwroot/images inainte de stergere
+                bool isInsideImagesFolder =
+                    candidatePath.StartsWith(imagesRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(candidatePath, imagesRoot, StringComparison.OrdinalIgnoreCase);
 
-                bool isDefaultImage =
-                    string.Equals(normalizedDbPath, normalizedDefaultPath, StringComparison.OrdinalIgnoreCase) || normalizedDbPath
-                            .EndsWith(normalizedDefaultPath, StringComparison.OrdinalIgnoreCase);
-
-                if (!isDefaultImage)
+                if (isInsideImagesFolder && System.IO.File.Exists(candidatePath))
                 {
-                    var imagesRoot = Path.GetFullPath(Path.Combine(_env.WebRootPath, "images"));
-                    var relativePath = normalizedDbPath.TrimStart('/');
-                    var candidatePath = Path.GetFullPath(Path.Combine(_env.WebRootPath, relativePath));
-
-                    // Verificăm că fișierul se află efectiv în wwwroot/images înainte de ștergere
-                    bool isInsideImagesFolder =
-                        candidatePath.StartsWith(imagesRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
-                        !string.Equals(candidatePath, imagesRoot, StringComparison.OrdinalIgnoreCase);
-
-                    if (isInsideImagesFolder && System.IO.File.Exists(candidatePath))
-                    {
-                        System.IO.File.Delete(candidatePath);
-                    }
+                    System.IO.File.Delete(candidatePath);
                 }
             }
-
-            db.Courses.Remove(c);
-            await db.SaveChangesAsync();
-
-            TempData["SuccessMessage"] = "The course was deleted successfully.";
-            return RedirectToAction("Index", "Courses");
         }
 
-        [NonAction]
-        public async Task<IEnumerable<SelectListItem>> GetAllCategories()
+        db.Courses.Remove(c);
+        await db.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "The course was deleted successfully.";
+        return RedirectToAction("Index", "Courses");
+    }
+
+    [NonAction]
+    public async Task<IEnumerable<SelectListItem>> GetAllCategories()
+    {
+        var selectList = new List<SelectListItem>();
+
+        var categories = await (from cat in db.Categories
+                                orderby cat.Name
+                                select cat).ToListAsync();
+        foreach (var category in categories)
         {
-            var selectList = new List<SelectListItem>();
-
-            var categories = await (from cat in db.Categories
-                                    orderby cat.Name
-                                    select cat).ToListAsync();
-            foreach (var category in categories)
+            selectList.Add(new SelectListItem
             {
-                selectList.Add(new SelectListItem
-                {
-                    Value = category.Id.ToString(),
-                    Text = category.Name
-                });
-            }
-            return selectList;
+                Value = category.Id.ToString(),
+                Text = category.Name
+            });
         }
+        return selectList;
+    }
 
-        private static string? ValidateImageFile(IFormFile image, long maxBytes = 10 * 1024 * 1024)
+    private static string? ValidateImageFile(IFormFile image, long maxBytes = 10 * 1024 * 1024)
+    {
+        var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+        var fileExtension = Path.GetExtension(image.FileName).ToLowerInvariant();
+
+        if (!allowedExtensions.Contains(fileExtension))
         {
-            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
-            var fileExtension = Path.GetExtension(image.FileName).ToLowerInvariant();
-
-            if (!allowedExtensions.Contains(fileExtension))
-            {
-                return "The file should be an image (jpg, jpeg, png, gif).";
-            }
-
-            if (image.Length > maxBytes)
-            {
-                var maxMb = maxBytes / (1024 * 1024);
-                return $"The file cannot exceed {maxMb} MB.";
-            }
-
-            return null;
+            return "The file should be an image (jpg, jpeg, png, gif).";
         }
 
-        private async Task<string> SaveImageAsync(IFormFile image)
+        if (image.Length > maxBytes)
         {
-            var folderPath = Path.Combine(_env.WebRootPath, "images");
-            Directory.CreateDirectory(folderPath);
-
-            var fileExtension = Path.GetExtension(image.FileName).ToLowerInvariant();
-            var fileName = $"{Guid.NewGuid()}{fileExtension}";
-            var storagePath = Path.Combine(folderPath, fileName);
-
-            await using var fileStream = new FileStream(storagePath, FileMode.Create);
-            await image.CopyToAsync(fileStream);
-
-            return $"/images/{fileName}";
+            var maxMb = maxBytes / (1024 * 1024);
+            return $"The file cannot exceed {maxMb} MB.";
         }
+
+        return null;
+    }
+
+    private async Task<string> SaveImageAsync(IFormFile image)
+    {
+        var folderPath = Path.Combine(_env.WebRootPath, "images");
+        Directory.CreateDirectory(folderPath);
+
+        var fileExtension = Path.GetExtension(image.FileName).ToLowerInvariant();
+        var fileName = $"{Guid.NewGuid()}{fileExtension}";
+        var storagePath = Path.Combine(folderPath, fileName);
+
+        await using var fileStream = new FileStream(storagePath, FileMode.Create);
+        await image.CopyToAsync(fileStream);
+
+        return $"/images/{fileName}";
     }
 }

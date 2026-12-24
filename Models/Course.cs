@@ -24,6 +24,7 @@ namespace MiniELearning.Models
 
 
         public string? ImagePath {  get; set; } = string.Empty;
+        public const string DefaultImagePath = "/images/espresso.jpg"; //calea catre imaginea default
 
 
         [Display(Name = "Maximum Enrollments")]
@@ -65,6 +66,7 @@ namespace MiniELearning.Models
         public string? UserId { get; set; }
 
         // un curs apartine unui user
+        //prop de navigatie
         public virtual ApplicationUser? User { get; set; }
 
         //lista de lectii corespunzatoare
