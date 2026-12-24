@@ -11,5 +11,8 @@ namespace MiniELearning.Models
 
         [StringLength(50)]
         public string LastName { get; set; } = string.Empty;
+
+        //un user posteaza mai multe cursuri
+        public virtual ICollection<Course> Courses { get; set; } = new List<Course>();
     }
 }
