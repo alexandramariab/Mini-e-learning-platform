@@ -19,13 +19,30 @@
         </form>
     </li>
 }
-else
-{
-    <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Register</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Login</a>
-    </li>
-}
+    else
+    {
+        // D1-15: the page where the visitor is now, to come back here after login
+        var request = Context.Request;
+        string? returnUrl = $"{request.PathBase}{request.Path}{request.QueryString}";
+        var fromMenu = "true";
+
+        if (request.Path.StartsWithSegments("/Identity"))
+        {
+            // already on Login or Register: keep the address received
+            returnUrl = request.Query["returnUrl"];
+            fromMenu = request.Query["fromMenu"];
+        }
+        else if (request.Path.StartsWithSegments("/Error"))
+        {
+            // an error page is not a good place to come back to
+            returnUrl = null;
+        }
+
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register" asp-route-returnUrl="@returnUrl" asp-route-fromMenu="@fromMenu">Register</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@returnUrl" asp-route-fromMenu="@fromMenu">Login</a>
+        </li>
+    }
 </ul>

@@ -23,8 +23,12 @@ namespace MiniELearning.Areas.Identity.Pages.Account
 
         public string ReturnUrl { get; set; }
 
-        // D1-14: true when the visitor was sent here from a page or a button that needs an account
-        public bool ShowContinueMessage => !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl != Url.Content("~/");
+        // D1-15: not shown when the user clicked Login or Register in the menu
+        public bool ShowContinueMessage => !FromMenu && !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl != Url.Content("~/");
+
+        // D1-15: true when the page was opened from the menu
+        [BindProperty(SupportsGet = true)]
+        public bool FromMenu { get; set; }
 
         public class InputModel
         {
@@ -46,12 +50,17 @@ namespace MiniELearning.Areas.Identity.Pages.Account
         {
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
 
-            ReturnUrl = returnUrl;
+            // D1-15: keep the address only if it is from our site
+            ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
-            returnUrl ??= Url.Content("~/");
+            // D1-15: a missing address or a link to another site is ignored -> home page
+            if (!Url.IsLocalUrl(returnUrl))
+            {
+                returnUrl = Url.Content("~/");
+            }
             ReturnUrl = returnUrl;
 
             if (!ModelState.IsValid)
