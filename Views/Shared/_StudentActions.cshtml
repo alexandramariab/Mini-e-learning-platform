@@ -9,7 +9,7 @@
     // D1-16
     var userId = UserManager.GetUserId(User); // null for visitors
     bool isEnrolled = userId != null && Model.Enrollments.Any(e => e.UserId == userId);
-    bool isFull = Model.CurrentEnrollments >= Model.MaxEnrollments;
+    bool isFull = Model.AvailableSeats == 0;
 
     if (isEnrolled)
     {

@@ -92,6 +92,7 @@ public class CoursesController : Controller
     }
 
     // D1-16: enroll the student in a course
+    // D1-18: with concurrency control, so the last place cannot be taken twice
     [HttpPost]
     [AllowAnonymous] // visitors are sent to Login by CheckStudentActionAsync
     [ValidateAntiForgeryToken]
@@ -103,41 +104,55 @@ public class CoursesController : Controller
             return refused;
         }
 
-        var course = await db.Courses
-                             .Include(c => c.Enrollments)
-                             .FirstAsync(c => c.Id == id);
         var userId = _userManager.GetUserId(User)!;
+        const int maxAttempts = 10;
 
-        if (course.Enrollments.Any(e => e.UserId == userId))
+        for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
-            TempData["InfoMessage"] = "You are already enrolled in this course.";
-            return RedirectToAction("Show", new { id });
+            // read the course again at every attempt, to see the real number of places
+            var course = await db.Courses
+                                 .Include(c => c.Enrollments)
+                                 .FirstOrDefaultAsync(c => c.Id == id && c.Status == Status.Approved);
+            if (course == null)
+            {
+                return NotFound();
+            }
+
+            if (course.Enrollments.Any(e => e.UserId == userId))
+            {
+                TempData["InfoMessage"] = "You are already enrolled in this course.";
+                return RedirectToAction("Show", new { id });
+            }
+
+            if (course.AvailableSeats == 0)
+            {
+                TempData["ErrorMessage"] = "There are no more seats available for this course."; // D1-19
+                return RedirectToAction("Show", new { id });
+            }
+
+            db.Enrollments.Add(new Enrollment
+            {
+                UserId = userId,
+                CourseId = id,
+                EnrollmentDate = DateTime.Now
+            });
+
+            db.Entry(course).Property(c => c.MaxEnrollments).IsModified = true;
+
+            try
+            {
+                await db.SaveChangesAsync();
+                TempData["SuccessMessage"] = $"You are now enrolled in \"{course.Title}\".";
+                return RedirectToAction("Show", new { id });
+            }
+            catch (DbUpdateException) 
+            {
+                db.ChangeTracker.Clear();
+                await Task.Delay(Random.Shared.Next(10, 100)); 
+            }
         }
 
-        if (course.CurrentEnrollments >= course.MaxEnrollments)
-        {
-            TempData["ErrorMessage"] = "This course is full.";
-            return RedirectToAction("Show", new { id });
-        }
-
-        db.Enrollments.Add(new Enrollment
-        {
-            UserId = userId,
-            CourseId = id,
-            EnrollmentDate = DateTime.Now
-        });
-
-        try
-        {
-            await db.SaveChangesAsync();
-            TempData["SuccessMessage"] = $"You are now enrolled in \"{course.Title}\".";
-        }
-        catch (DbUpdateException)
-        {
-            // double click: the other request has already saved the enrollment
-            TempData["InfoMessage"] = "You are already enrolled in this course.";
-        }
-
+        TempData["ErrorMessage"] = "Too many students are enrolling right now. Please try again.";
         return RedirectToAction("Show", new { id });
     }
 
@@ -274,6 +289,7 @@ public class CoursesController : Controller
     {
         Course? c = await db.Courses
                             .Include(e => e.Category)
+                            .Include(e => e.Enrollments) // D1-18
                             .FirstOrDefaultAsync(e => e.Id == id);
         if (c is null)
         {
@@ -285,7 +301,12 @@ public class CoursesController : Controller
         {
             return Forbid();
         }
-
+        // D1-18: not fewer places than the students already enrolled
+        if (requestCourse.MaxEnrollments < c.CurrentEnrollments)
+        {
+            ModelState.AddModelError("MaxEnrollments",
+                $"The maximum cannot be lower than the number of students already enrolled ({c.CurrentEnrollments}).");
+        }
         // D1-07: wrong data duce la the form again
         if (!ModelState.IsValid)
         {
@@ -335,6 +356,13 @@ public class CoursesController : Controller
             await db.SaveChangesAsync();
             TempData["SuccessMessage"] = "The course was saved and is waiting for approval again.";
             return RedirectToAction("Show", new { id = c.Id });
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // D1-18: a student enrolled exactly while the course was being saved
+            ModelState.AddModelError("", "The course was changed in the meantime. Please open it again and repeat the edit.");
+            c.CategoryList = await GetAllCategories();
+            return View(c);
         }
         catch (Exception e)
         {
