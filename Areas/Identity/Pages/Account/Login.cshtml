@@ -12,7 +12,7 @@
     <div class="col-md-6 col-lg-4">
         <h1 class="text-center">@ViewData["Title"]</h1>
         <hr />
-        <form id="account" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+        <form id="account" asp-route-returnUrl="@Model.ReturnUrl" asp-route-fromMenu="@Model.FromMenu" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
             <div class="form-floating mb-3">
                 <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
@@ -30,7 +30,7 @@
             </div>
             <button id="login-submit" type="submit" class="w-100 btn btn-lg btn-primary">Log in</button>
             <p class="text-center mt-3">
-                <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Register as a new user</a>
+                <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl" asp-route-fromMenu="@Model.FromMenu">Register as a new user</a>
             </p>
         </form>
     </div>
