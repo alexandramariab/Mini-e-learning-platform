@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering; // SelectListItem (lista pentru dropdo
 using Microsoft.EntityFrameworkCore; // Include(), ToListAsync(), FirstOrDefaultAsync() etc.
 using MiniELearning.Data;
 using MiniELearning.Models;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
+using MiniELearning.Services;
 
 namespace MiniELearning.Controllers;
 
@@ -16,17 +16,20 @@ public class CoursesController : Controller
     private readonly IWebHostEnvironment _env;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly ICourseAccessService _courseAccess;
 
 
     public CoursesController(ApplicationDbContext context, 
                                 IWebHostEnvironment env,
                                 UserManager<ApplicationUser> userManager,
-                                RoleManager<IdentityRole> roleManager)
+                                RoleManager<IdentityRole> roleManager,
+                                ICourseAccessService courseAccess)
     {
         db = context;
         _env = env;
         _userManager = userManager;
         _roleManager = roleManager;
+        _courseAccess = courseAccess;
     }
 
     [HttpGet]
@@ -54,7 +57,6 @@ public class CoursesController : Controller
         ViewBag.CurrentPage = page;
         ViewBag.TotalPages = totalPages;
 
-
         return View(courses);
     }
 
@@ -76,6 +78,7 @@ public class CoursesController : Controller
         {
             ViewBag.Message = TempData["message"];
         }
+        ViewBag.CanManageCourse = await _courseAccess.CanManageCourseAsync(id, User);
         return View(c);
     }
 
@@ -156,7 +159,7 @@ public class CoursesController : Controller
                 db.Courses.Add(course);
                 await db.SaveChangesAsync();
                 TempData["SuccessMessage"] = "The course was added successfully.";
-                return RedirectToAction("Show", "Courses", new { id = course.Id});
+                return RedirectToAction("InstructorsCourses", "Courses", new { id = course.Id});
             }
             course.CategoryList = await GetAllCategories();
             return View(course);
@@ -180,16 +183,14 @@ public class CoursesController : Controller
         {
             return NotFound();
         }
-
-        //doar adminul si userul care a creat cursul il poate si modifica
-        if(c.UserId == _userManager.GetUserId(User) || User.IsInRole("Admin"))
+        var canManage = await _courseAccess.CanManageCourseAsync(c.Id, User);
+        if (!canManage)
         {
-            c.CategoryList = await GetAllCategories();
-
-            return View(c);
+            return Forbid();
         }
-        return Forbid();
-        
+
+        c.CategoryList = await GetAllCategories();
+        return View(c);
     }
 
     [HttpPost]
@@ -206,7 +207,8 @@ public class CoursesController : Controller
         }
 
         //daca userul nu are drepturi de editare
-        if (c.UserId != _userManager.GetUserId(User) && !User.IsInRole("Admin"))
+        var canManage = await _courseAccess.CanManageCourseAsync(c.Id, User);
+        if (!canManage)
         {
             return Forbid();
         }
@@ -282,7 +284,8 @@ public class CoursesController : Controller
         }
 
         //daca userul nu are drepturi de editare
-        if (c.UserId != _userManager.GetUserId(User) && !User.IsInRole("Admin"))
+        var canManage = await _courseAccess.CanManageCourseAsync(c.Id, User);
+        if (!canManage)
         {
             return Forbid();
         }
@@ -318,7 +321,7 @@ public class CoursesController : Controller
         await db.SaveChangesAsync();
 
         TempData["SuccessMessage"] = "The course was deleted successfully.";
-        return RedirectToAction("Index", "Courses");
+        return RedirectToAction("InstructorsCourses", "Courses");
     }
 
 

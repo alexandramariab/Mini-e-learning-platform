@@ -35,6 +35,9 @@ builder.WebHost.ConfigureKestrel(serverOptions =>
     serverOptions.Limits.MaxRequestBodySize = 200 * 1024 * 1024;
 });
 
+// D2-13 creator obiect: permisiuni
+builder.Services.AddScoped<ICourseAccessService, CourseAccessService>();
+
 var app = builder.Build();
 
 // D1-10 adauga datele initiale
