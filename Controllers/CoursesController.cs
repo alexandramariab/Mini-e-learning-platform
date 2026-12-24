@@ -80,7 +80,7 @@ public class CoursesController : Controller
     }
 
     [HttpGet]
-    [Authorize(Roles = "Instructor")]
+    [Authorize(Roles = "Instructor,Admin")]
     public async Task<IActionResult> InstructorsCourses(int page = 1)
     {
         var userId = _userManager.GetUserId(User);

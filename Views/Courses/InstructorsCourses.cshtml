@@ -37,8 +37,10 @@
 }
 else
 {
-    <p class="text-center text-muted"> "You've got no courses yet."</p>
-    <a class="nav-link text-dark" asp-area="" asp-controller="Courses" asp-action="Create">Add course</a>
+    <p class="text-center text-muted"> You've got no courses yet.</p>
+    <div class="d-flex justify-content-center">
+       <a class="btn btn-primary btn-sm px-4 py-2" asp-area="" asp-controller="Courses" asp-action="Create">Add course</a>
+    </div>
 }
 
 @if ((int)(ViewBag.TotalPages ?? 0) > 1)
