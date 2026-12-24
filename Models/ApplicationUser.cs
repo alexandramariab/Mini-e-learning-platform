@@ -14,5 +14,7 @@ namespace MiniELearning.Models
 
         //un user posteaza mai multe cursuri
         public virtual ICollection<Course> Courses { get; set; } = new List<Course>();
+        // D1-16: a student can enroll in many courses
+        public virtual ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
     }
 }

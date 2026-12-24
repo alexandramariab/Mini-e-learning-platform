@@ -35,7 +35,7 @@ namespace MiniELearning.Models
 
 
         [NotMapped] //nu vrem sa stocam informatia asta in tabel
-        public int CurrentEnrollments { get; set; }
+        public int CurrentEnrollments => Enrollments.Count; // D1-16: needs Include(c => c.Enrollments)
 
 
         [Required(ErrorMessage = "Please select the level of the course.")]
@@ -71,5 +71,7 @@ namespace MiniELearning.Models
 
         //lista de lectii corespunzatoare
         public ICollection<Lesson> Lessons { get; set; } = new List<Lesson>();
+        // D1-16: the students enrolled in this course
+        public virtual ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
     }
 }
