@@ -4,10 +4,12 @@ using MiniELearning.Data;
 using MiniELearning.Models;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
+using Microsoft.AspNetCore.Authorization;
 using System.Text.RegularExpressions;
 namespace MiniELearning.Controllers;
 
 //primeste un LessonId si gestioneaza ordonarea, adaugarea si stergerea blocurilor
+[Authorize] // D1-14: visitors are sent to Login
 public class LessonBlocksController : Controller
 {
     private readonly ApplicationDbContext db;

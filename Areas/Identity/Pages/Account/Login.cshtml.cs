@@ -23,6 +23,9 @@ namespace MiniELearning.Areas.Identity.Pages.Account
 
         public string ReturnUrl { get; set; }
 
+        // D1-14: true when the visitor was sent here from a page or a button that needs an account
+        public bool ShowContinueMessage => !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl != Url.Content("~/");
+
         public class InputModel
         {
             [Required(ErrorMessage = "Please enter your email.")]
