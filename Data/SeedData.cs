@@ -50,6 +50,7 @@ namespace MiniELearning.Data
                         Email = "admin@minielearning.com",
                         NormalizedEmail = "ADMIN@MINIELEARNING.COM",
                         EmailConfirmed = true,
+                        LockoutEnabled = true, // D1-13
                         SecurityStamp = Guid.NewGuid().ToString(),
                         PasswordHash = hasher.HashPassword(null!, "Admin1!")
                     },
@@ -63,6 +64,7 @@ namespace MiniELearning.Data
                         Email = "instructor@minielearning.com",
                         NormalizedEmail = "INSTRUCTOR@MINIELEARNING.COM",
                         EmailConfirmed = true,
+                        LockoutEnabled = true, // D1-13
                         SecurityStamp = Guid.NewGuid().ToString(),
                         PasswordHash = hasher.HashPassword(null!, "Instructor1!")
                     },
@@ -76,6 +78,7 @@ namespace MiniELearning.Data
                         Email = "student@minielearning.com",
                         NormalizedEmail = "STUDENT@MINIELEARNING.COM",
                         EmailConfirmed = true,
+                        LockoutEnabled = true, // D1-13
                         SecurityStamp = Guid.NewGuid().ToString(),
                         PasswordHash = hasher.HashPassword(null!, "Student1!")
                     }
