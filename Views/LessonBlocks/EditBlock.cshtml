@@ -1,0 +1,153 @@
+﻿@model MiniELearning.Models.LessonBlock
+@using MiniELearning.Models
+
+@{
+    ViewBag.Title = "Edit Content Block";
+    var textErrors = ViewData.ModelState[nameof(Model.TextContent)]?.Errors;
+    var currentVideoUrl = string.IsNullOrWhiteSpace(Model.EmbedURL)
+        ? string.Empty
+        : $"https://www.youtube.com/watch?v={Model.EmbedURL}";
+}
+
+<div class="container py-4" style="max-width: 920px;">
+    <div class="mb-4">
+        <a asp-controller="Lessons"
+           asp-action="Show"
+           asp-route-id="@Model.LessonId"
+           class="btn btn-sm btn-light border rounded-pill px-3 text-secondary d-inline-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-arrow-left"></i>
+            <span>Back to Lesson</span>
+        </a>
+
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3">
+                Edit Block
+            </span>
+            <span class="text-muted small">@Model.Type Block</span>
+        </div>
+        <h1 class="h3 fw-bold mb-0">Edit Content Block</h1>
+    </div>
+
+    <div class="card border border-secondary-subtle shadow-sm rounded-3 overflow-hidden">
+        @switch (Model.Type)
+        {
+            case LessonBlockType.Text:
+                var textError = ViewData.ModelState[nameof(Model.TextContent)]?.Errors;
+                <div class="card-header bg-white d-flex align-items-center gap-2 py-3 px-4 border-bottom">
+                    <i class="bi bi-fonts text-primary"></i>
+                    <span class="fw-semibold">Edit Text Block</span>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="LessonId" />
+                        <input type="hidden" asp-for="Type" />
+
+                        <div class="mb-3">
+                            <label asp-for="TextContent" class="form-label fw-medium">Text content</label>
+                            <textarea asp-for="TextContent" rows="7" class="form-control"></textarea>
+
+                            @if (textErrors != null && textErrors.Count > 0)
+                            {
+                                <div class="alert alert-danger py-2 mt-2 mb-0" role="alert">
+                                    @string.Join(" ", textErrors.Select(e =>
+                                        string.IsNullOrWhiteSpace(e.ErrorMessage)
+                                            ? "Please enter valid text content."
+                                            : e.ErrorMessage))
+                                </div>
+                            }
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-controller="Lessons"
+                               asp-action="Show"
+                               asp-route-id="@Model.LessonId"
+                               class="btn btn-light border rounded-pill px-3">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+                break;
+
+            case LessonBlockType.Image:
+                <div class="card-header bg-white d-flex align-items-center gap-2 py-3 px-4 border-bottom">
+                    <i class="bi bi-image text-success"></i>
+                    <span class="fw-semibold">Edit Image Block</span>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="LessonId" />
+                        <input type="hidden" asp-for="Type" />
+                        <input type="hidden" asp-for="MediaPath" />
+
+                        @if (!string.IsNullOrWhiteSpace(Model.MediaPath))
+                        {
+                            <div class="mb-3 text-center">
+                                <div class="text-muted small mb-2">Current image</div>
+                                <img src="@Model.MediaPath" alt="Current lesson image" class="img-fluid rounded-3 border" style="max-height: 280px;" />
+                            </div>
+                        }
+
+                        <div class="mb-3">
+                            <label for="imageFile" class="form-label fw-medium">Replace image (jpg, jpeg, png, gif)</label>
+                            <input type="file" name="imageFile" id="imageFile" accept=".jpg,.jpeg,.png,.gif" class="form-control" />
+                            <span asp-validation-for="MediaPath" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-controller="Lessons"
+                               asp-action="Show"
+                               asp-route-id="@Model.LessonId"
+                               class="btn btn-light border rounded-pill px-3">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success rounded-pill px-4">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+                break;
+
+            case LessonBlockType.Video:
+                <div class="card-header bg-white d-flex align-items-center gap-2 py-3 px-4 border-bottom">
+                    <i class="bi bi-play-btn text-danger"></i>
+                    <span class="fw-semibold">Edit Embed Block</span>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="LessonId" />
+                        <input type="hidden" asp-for="Type" />
+                        <input type="hidden" asp-for="EmbedURL" />
+
+                        <div class="mb-3">
+                            <label for="videoUrl" class="form-label fw-medium">Embed / Video URL</label>
+                            <input type="url"
+                                   name="videoUrl"
+                                   id="videoUrl"
+                                   value="@currentVideoUrl"
+                                   class="form-control"
+                                   placeholder="https://www.youtube.com/watch?v=..." />
+                            <span asp-validation-for="EmbedURL" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-controller="Lessons"
+                               asp-action="Show"
+                               asp-route-id="@Model.LessonId"
+                               class="btn btn-light border rounded-pill px-3">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger rounded-pill px-4">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+                break;
+        }
+    </div>
+</div>
