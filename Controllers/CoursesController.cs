@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering; // SelectListItem (lista pentru dropdo
 using Microsoft.EntityFrameworkCore; // Include(), ToListAsync(), FirstOrDefaultAsync() etc.
 using MiniELearning.Data;
 using MiniELearning.Models;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace MiniELearning.Controllers;
 
@@ -79,21 +80,34 @@ public class CoursesController : Controller
     }
 
     [HttpGet]
-    [Authorize(Roles ="Instructor")]
-    public async Task<IActionResult> InstructorsCourses()
+    [Authorize(Roles = "Instructor")]
+    public async Task<IActionResult> InstructorsCourses(int page = 1)
     {
         var userId = _userManager.GetUserId(User);
 
-        var mycourses = await db.Courses.Include(c => c.Category)
-                                   .OrderBy(c => c.Title)
-                                   .Where(c => c.UserId == userId) 
-                                   //instructorul care a creat cursul este cel care apeleaza metoda
-                                   .ToListAsync();
-        if (mycourses is null)
-        {
-            return NotFound();
-        }
-        return View(mycourses);
+        const int pageSize = 1;
+        if (page < 1) page = 1;
+
+        var query = db.Courses.Include(c => c.Category)
+                              .Include(u => u.User)
+                              .Where(c => c.UserId == userId) // instructorul care a creat cursul
+                              .OrderBy(c => c.Title);
+
+        var totalCount = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        if (totalPages > 0 && page > totalPages)
+            page = totalPages;
+
+        var courses = await query
+                                .Skip((page - 1) * pageSize)
+                                .Take(pageSize)
+                                .ToListAsync();
+
+        ViewBag.CurrentPage = page;
+        ViewBag.TotalPages = totalPages;
+
+        return View(courses);
     }
 
     [HttpGet]

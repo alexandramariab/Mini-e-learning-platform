@@ -56,36 +56,13 @@
             </div>
 
             <!-- Descrierea cursului -->
-                @if (!string.IsNullOrEmpty(Model.Description))
-                {
-                    <div class="mb-4 pe-2" style="max-height: 130px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.4) transparent;">
-                        <p class="card-text text-light opacity-85 m-0" style="font-size: 0.95rem; line-height: 1.5; text-shadow: 0 1px 4px rgba(0,0,0,0.6);">
-                            @Model.Description
-                        </p>
-                    </div>
-                }
-            <!--moderation status and feedback -->
-            @if (Model.Status == Status.Rejected)
-            {
-                <div class="alert alert-danger mb-4">
-                    <strong>This course was rejected.</strong>
-                    @if (!string.IsNullOrWhiteSpace(Model.AdminFeedback))
-                    {
-                        <div class="mt-1">Feedback: @Model.AdminFeedback</div>
-                    }
-                    <div class="mt-1 small">Edit the course to send it back for review.</div>
+            <div class="mb-5">
+                <h5 class="text-muted fw-semibold mb-3 text-uppercase fs-6" style="letter-spacing: 0.5px;">About this course</h5>
+                <div class="card-text text-secondary fs-6" style="line-height: 1.7;">
+                    @Model.Description
                 </div>
-            }
-            else if (Model.Status == Status.Pending)
-            {
-                <div class="alert alert-info mb-4">
-                    This course is waiting for approval and is not visible in the catalog yet.
-                    @if (!string.IsNullOrWhiteSpace(Model.AdminFeedback))
-                    {
-                        <div class="mt-1">Previous feedback: @Model.AdminFeedback</div>
-                    }
-                </div>
-            }
+            </div>
+
             <br /><br />
 
             
