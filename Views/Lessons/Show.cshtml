@@ -2,238 +2,537 @@
 @using MiniELearning.Models
 
 @{
-    ViewBag.Title = "Lesson";
+    ViewBag.Title = Model.Title;
     var orderedBlocks = (Model.Blocks ?? Enumerable.Empty<LessonBlock>())
         .OrderBy(b => b.Order)
         .ToList();
+
+    bool canManage = (ViewBag.CanManageLesson as bool?)
+        ?? (ViewBag.CanManageCourse as bool?)
+        ?? false;
 }
 
-<div class="container py-4" style="max-width: 920px;">
-    <!-- Top bar: Back to Course on the left -->
-    <div class="mb-4">
+<div class="container py-4 py-md-5" style="max-width: 880px;">
+    <div class="mb-3">
         <a asp-controller="Courses"
            asp-action="Show"
            asp-route-id="@Model.CourseId"
-           class="btn btn-sm btn-light border rounded-pill px-3 text-secondary d-inline-flex align-items-center gap-2 mb-3">
+           class="btn btn-sm bg-white border shadow-2xs rounded-pill px-3 py-1.5 text-secondary d-inline-flex align-items-center gap-2 back-pill">
             <i class="bi bi-arrow-left"></i>
             <span>Back to Course</span>
         </a>
-
-        <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3">
-                Lesson @Model.OrdNum.ToString("00")
-            </span>
-            <span class="text-muted small">Content Editor</span>
-        </div>
-        <h1 class="h3 fw-bold mb-0">@Model.Title</h1>
     </div>
 
-    <!-- Lesson Edit / Delete Actions -->
-    <div class="d-flex flex-row justify-content-between align-items-center mb-4">
-        <a asp-controller="Lessons" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-success px-4 py-2">
-            <i class="bi bi-pencil-square me-1"></i> Edit the lesson
-        </a>
+    <article class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white lesson-main-card">
+        <div class="lesson-top-accent"></div>
 
-        @{
-            var deleteLessonModalId = $"deleteLessonModal-{Model.Id}";
-        }
-
-        <button type="button"
-                class="btn btn-danger px-4 py-2"
-                data-bs-toggle="modal"
-                data-bs-target="#@deleteLessonModalId"
-                data-toggle="modal"
-                data-target="#@deleteLessonModalId">
-            <i class="bi bi-trash me-1"></i> Delete the lesson
-        </button>
-
-        <div class="modal fade" id="@deleteLessonModalId" tabindex="-1" role="dialog" aria-labelledby="@($"{deleteLessonModalId}-label")" aria-hidden="true">
-            <div class="modal-dialog" role="document">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="@($"{deleteLessonModalId}-label")">Confirm deletion</h5>
-                        <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        Are you sure you want to delete <strong>@Model.Title</strong>? This action cannot be undone.
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
-
-                        <form method="post" asp-controller="Lessons" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-danger">
-                                <i class="bi bi-trash me-1"></i> Yes, delete
-                            </button>
-                        </form>
-                    </div>
+        <!-- Lesson Header -->
+        <header class="card-header bg-white border-bottom border-light-subtle px-4 px-md-5 pt-4 pb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1.5 fw-semibold">
+                        Lesson @Model.OrdNum.ToString("00")
+                    </span>
+                    @if (canManage)
+                    {
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1.5 fw-medium">
+                            <i class="bi bi-pencil-square me-1"></i>Editor Mode
+                        </span>
+                    }
                 </div>
+
+                @if (canManage && orderedBlocks.Any())
+                {
+                    <span class="small text-muted">
+                        @orderedBlocks.Count @(orderedBlocks.Count == 1 ? "block" : "blocks")
+                    </span>
+                }
             </div>
-        </div>
-    </div>
+            <h1 class="h2 fw-bold mb-0 text-dark lesson-title">@Model.Title</h1>
+        </header>
 
-    <!-- Existing Content Blocks -->
-    @if (orderedBlocks.Any())
-    {
-        <div class="d-flex flex-column gap-4 mb-5">
-            @for (int i = 0; i < orderedBlocks.Count; i++)
+        <!-- Lesson Body -->
+        <div class="card-body px-4 px-md-5 py-4 py-md-5">
+            @if (orderedBlocks.Any())
             {
-                var block = orderedBlocks[i];
-                bool isFirst = i == 0;
-                bool isLast = i == orderedBlocks.Count - 1;
-                var deleteBlockModalId = $"deleteBlockModal-{block.Id}";
+                <div class="@(canManage ? "d-flex flex-column gap-4" : "lesson-document d-flex flex-column gap-3")">
+                    @for (int i = 0; i < orderedBlocks.Count; i++)
+                    {
+                        var block = orderedBlocks[i];
+                        bool isFirst = i == 0;
+                        bool isLast = i == orderedBlocks.Count - 1;
 
-                <div class="card border border-secondary-subtle shadow-sm rounded-3 overflow-hidden">
-                    <div class="card-header bg-light-subtle border-bottom d-flex justify-content-end align-items-center py-2 px-3">
-                        <div class="d-flex align-items-center gap-1">
-                            <form asp-controller="LessonBlocks" asp-action="MoveUp" method="post" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@block.Id" />
-                                <button type="submit"
-                                        class="btn btn-sm btn-white border rounded-circle d-inline-flex align-items-center justify-content-center"
-                                        style="width: 32px; height: 32px;"
-                                        title="Move up"
-                                    @(isFirst ? "disabled" : null)>
-                                    <i class="bi bi-arrow-up"></i>
-                                </button>
-                            </form>
+                        @if (canManage)
+                        {
+                            <section class="card border border-secondary-subtle rounded-3 overflow-hidden lesson-editor-block">
+                                <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center py-2 px-3">
+                                    <span class="small fw-semibold text-secondary d-inline-flex align-items-center gap-2">
+                                        <span class="order-pill">@block.Order</span>
+                                        <span>@block.Type</span>
+                                    </span>
 
-                            <form asp-controller="LessonBlocks" asp-action="MoveDown" method="post" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@block.Id" />
-                                <button type="submit"
-                                        class="btn btn-sm btn-white border rounded-circle d-inline-flex align-items-center justify-content-center"
-                                        style="width: 32px; height: 32px;"
-                                        title="Move down"
-                                    @(isLast ? "disabled" : null)>
-                                    <i class="bi bi-arrow-down"></i>
-                                </button>
-                            </form>
+                                    <div class="d-flex align-items-center gap-1">
+                                        <form asp-controller="LessonBlocks" asp-action="MoveUp" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@block.Id" />
+                                            <button type="submit"
+                                                    class="btn btn-sm bg-white border rounded-circle d-inline-flex align-items-center justify-content-center action-icon-btn"
+                                                    title="Move up"
+                                                @(isFirst ? "disabled" : null)>
+                                                <i class="bi bi-arrow-up"></i>
+                                            </button>
+                                        </form>
 
-                            <a asp-controller="LessonBlocks"
-                               asp-action="EditBlock"
-                               asp-route-id="@block.Id"
-                               class="btn btn-sm btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center ms-1"
-                               style="width: 32px; height: 32px;"
-                               title="Edit block">
-                                <i class="bi bi-pencil"></i>
-                            </a>
+                                        <form asp-controller="LessonBlocks" asp-action="MoveDown" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@block.Id" />
+                                            <button type="submit"
+                                                    class="btn btn-sm bg-white border rounded-circle d-inline-flex align-items-center justify-content-center action-icon-btn"
+                                                    title="Move down"
+                                                @(isLast ? "disabled" : null)>
+                                                <i class="bi bi-arrow-down"></i>
+                                            </button>
+                                        </form>
 
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-danger rounded-circle d-inline-flex align-items-center justify-content-center"
-                                    style="width: 32px; height: 32px;"
-                                    title="Delete block"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#@deleteBlockModalId"
-                                    data-toggle="modal"
-                                    data-target="#@deleteBlockModalId">
-                                <i class="bi bi-trash"></i>
-                            </button>
+                                        <a asp-controller="LessonBlocks"
+                                           asp-action="EditBlock"
+                                           asp-route-id="@block.Id"
+                                           class="btn btn-sm btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center ms-1 action-icon-btn"
+                                           title="Edit block">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
 
-                            <div class="modal fade" id="@deleteBlockModalId" tabindex="-1" role="dialog" aria-labelledby="@($"{deleteBlockModalId}-label")" aria-hidden="true">
-                                <div class="modal-dialog" role="document">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h5 class="modal-title" id="@($"{deleteBlockModalId}-label")">Confirm deletion</h5>
-                                            <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-                                        <div class="modal-body">
-                                            Are you sure you want to delete this <strong>@block.Type.ToString().ToLower()</strong> block? This action cannot be undone.
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+                                        @{
+                                            var modalId = $"deleteBlockModal-{block.Id}";
+                                        }
 
-                                            <form method="post" asp-controller="LessonBlocks" asp-action="DeleteBlock" asp-route-id="@block.Id" class="m-0">
-                                                @Html.AntiForgeryToken()
-                                                <button type="submit" class="btn btn-danger">
-                                                    <i class="bi bi-trash me-1"></i> Yes, delete
-                                                </button>
-                                            </form>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger rounded-circle d-inline-flex align-items-center justify-content-center action-icon-btn"
+                                                title="Delete block"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#@modalId"
+                                                data-toggle="modal"
+                                                data-target="#@modalId">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+
+                                        <div class="modal fade" id="@modalId" tabindex="-1" role="dialog" aria-labelledby="@($"{modalId}-label")" aria-hidden="true">
+                                            <div class="modal-dialog modal-dialog-centered" role="document">
+                                                <div class="modal-content border-0 shadow rounded-4">
+                                                    <div class="modal-header border-bottom-0 pb-0">
+                                                        <h5 class="modal-title fw-bold" id="@($"{modalId}-label")">Confirm deletion</h5>
+                                                        <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                    <div class="modal-body text-secondary">
+                                                        Are you sure you want to delete this <strong>@block.Type.ToString().ToLower()</strong> block? This action cannot be undone.
+                                                    </div>
+                                                    <div class="modal-footer border-top-0 pt-0">
+                                                        <button type="button" class="btn btn-light border rounded-pill px-3" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+
+                                                        <form method="post" asp-controller="LessonBlocks" asp-action="DeleteBlock" asp-route-id="@block.Id" class="m-0">
+                                                            @Html.AntiForgeryToken()
+                                                            <button type="submit" class="btn btn-danger rounded-pill px-3">
+                                                                <i class="bi bi-trash me-1"></i> Yes, delete
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
+
+                                <div class="card-body p-4">
+                                    @switch (block.Type)
+                                    {
+                                        case LessonBlockType.Text:
+                                            <div class="ql-editor p-0 lesson-text-content">@Html.Raw(block.TextContent)</div>
+                                            break;
+
+                                        case LessonBlockType.Image:
+                                            if (!string.IsNullOrWhiteSpace(block.MediaPath))
+                                            {
+                                                <div class="text-center">
+                                                    <img src="@block.MediaPath" alt="Lesson image block" class="img-fluid rounded-3 shadow-sm lesson-media-img" />
+                                                </div>
+                                            }
+                                            break;
+
+                                        case LessonBlockType.Video:
+                                            if (!string.IsNullOrWhiteSpace(block.EmbedURL))
+                                            {
+                                                <div class="ratio ratio-16x9 rounded-3 overflow-hidden mx-auto shadow-sm" style="max-width: 720px;">
+                                                    <iframe src="https://www.youtube.com/embed/@block.EmbedURL"
+                                                            title="Lesson video"
+                                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                            allowfullscreen></iframe>
+                                                </div>
+                                            }
+                                            break;
+                                    }
+                                </div>
+                            </section>
+                        }
+                        else
+                        {
+                            <div class="lesson-doc-block">
+                                @switch (block.Type)
+                                {
+                                    case LessonBlockType.Text:
+                                        <div class="ql-editor p-0 lesson-doc-text lesson-text-content">@Html.Raw(block.TextContent)</div>
+                                        break;
+
+                                    case LessonBlockType.Image:
+                                        if (!string.IsNullOrWhiteSpace(block.MediaPath))
+                                        {
+                                            <figure class="figure w-100 text-center my-3">
+                                                <img src="@block.MediaPath" alt="Lesson image block" class="figure-img img-fluid rounded-3 shadow-sm lesson-media-img" />
+                                            </figure>
+                                        }
+                                        break;
+
+                                    case LessonBlockType.Video:
+                                        if (!string.IsNullOrWhiteSpace(block.EmbedURL))
+                                        {
+                                            <div class="ratio ratio-16x9 rounded-3 overflow-hidden mx-auto my-3 shadow-sm" style="max-width: 720px;">
+                                                <iframe src="https://www.youtube.com/embed/@block.EmbedURL"
+                                                        title="Lesson video"
+                                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                        allowfullscreen></iframe>
+                                            </div>
+                                        }
+                                        break;
+                                }
                             </div>
+                        }
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="text-center text-muted py-5 px-4 border border-dashed rounded-4 bg-light-subtle">
+                    <i class="bi bi-journal-text fs-3 d-block mb-2 opacity-50"></i>
+                    <div class="fw-medium">No content blocks yet</div>
+                    @if (canManage)
+                    {
+                        <div class="small mt-1">Use the buttons below to start building this lesson.</div>
+                    }
+                </div>
+            }
+
+            @if (canManage)
+            {
+                <hr class="my-5 border-light-subtle" />
+
+                <!-- Centered Block Inserter -->
+                <div id="blockInserterWrapper">
+                    <div class="text-center small text-muted mb-2">Add new content</div>
+                    <div id="blockTypeSelector" class="d-flex justify-content-center align-items-center flex-wrap gap-2 py-1">
+                        <button type="button"
+                                id="btnChooseText"
+                                class="btn bg-white border shadow-2xs rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-medium inserter-btn">
+                            <i class="bi bi-fonts text-primary"></i>
+                            <span>Add Paragraph</span>
+                        </button>
+
+                        <button type="button"
+                                id="btnChooseImage"
+                                class="btn bg-white border shadow-2xs rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-medium inserter-btn">
+                            <i class="bi bi-image text-success"></i>
+                            <span>Add Image</span>
+                        </button>
+
+                        <button type="button"
+                                id="btnChooseEmbed"
+                                class="btn bg-white border shadow-2xs rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-medium inserter-btn">
+                            <i class="bi bi-play-btn text-danger"></i>
+                            <span>Add Video Tutorial</span>
+                        </button>
+                    </div>
+
+                    @{
+                        bool hasTextError =
+                            (TempData.Peek("TextBlockError") is string err && !string.IsNullOrWhiteSpace(err)) ||
+                            (TempData.Peek("TextLengthError") is string lenErr && !string.IsNullOrWhiteSpace(lenErr));
+                    }
+
+                    <!-- 1. Text Block Form (Quill) -->
+                    <div id="panelTextBlock" class="card border shadow-sm rounded-4 @(hasTextError ? "" : "d-none") mt-3">
+                        <div class="card-header bg-light-subtle d-flex justify-content-between align-items-center py-3 px-4">
+                            <span class="fw-semibold d-flex align-items-center gap-2">
+                                <i class="bi bi-fonts text-primary"></i>
+                                <span>New Text Block</span>
+                            </span>
+                            <button type="button" class="btn-close btn-cancel-block" aria-label="Close"></button>
+                        </div>
+                        <div class="card-body p-4">
+                            @if (TempData["TextBlockError"] is string textError && !string.IsNullOrWhiteSpace(textError))
+                            {
+                                <div class="alert alert-danger py-2 mb-3 rounded-3" role="alert">@textError</div>
+                            }
+                            @if (TempData["TextLengthError"] is string lengthError)
+                            {
+                                <div class="alert alert-danger py-2 mb-2 rounded-3" role="alert">@lengthError</div>
+                            }
+
+                            <div id="quillValidationMessage" class="text-danger small mb-2 d-none">
+                                Please enter text in the editor before submitting.
+                            </div>
+
+                            <form asp-controller="LessonBlocks" asp-action="AddBlock" method="post" id="addTextBlockForm">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="lessonId" value="@Model.Id" />
+                                <input type="hidden" name="blockType" value="Text" />
+                                <input type="hidden" name="textContent" id="textContentInput" />
+
+                                <div id="quillEditor" style="min-height: 180px;" class="mb-3 bg-white"></div>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" class="btn btn-light border rounded-pill px-3 btn-cancel-block">Cancel</button>
+                                    <button type="submit" class="btn btn-primary rounded-pill px-4">Save Text Block</button>
+                                </div>
+                            </form>
                         </div>
                     </div>
 
-                    <div class="card-body p-4">
-                        @switch (block.Type)
-                        {
-                            case LessonBlockType.Text:
-                                <div class="ql-editor p-0">@Html.Raw(block.TextContent)</div>
-                                break;
+                    <!-- 2. Image Block Form -->
+                    @{
+                        bool hasImageError = TempData.Peek("ImageBlockError") is string imgErr && !string.IsNullOrWhiteSpace(imgErr);
+                    }
+                    <div id="panelImageBlock" class="card border shadow-sm rounded-4 @(hasImageError ? "" : "d-none") mt-3">
+                        <div class="card-header bg-light-subtle d-flex justify-content-between align-items-center py-3 px-4">
+                            <span class="fw-semibold d-flex align-items-center gap-2">
+                                <i class="bi bi-image text-success"></i>
+                                <span>New Image Block</span>
+                            </span>
+                            <button type="button" class="btn-close btn-cancel-block" aria-label="Close"></button>
+                        </div>
+                        <div class="card-body p-4">
+                            @if (TempData["ImageBlockError"] is string imageError && !string.IsNullOrWhiteSpace(imageError))
+                            {
+                                <div class="alert alert-danger py-2 mb-3 rounded-3" role="alert">@imageError</div>
+                            }
+                            <form asp-controller="LessonBlocks" asp-action="AddBlock" method="post" enctype="multipart/form-data">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="lessonId" value="@Model.Id" />
+                                <input type="hidden" name="blockType" value="Image" />
 
-                            case LessonBlockType.Image:
-                                if (!string.IsNullOrWhiteSpace(block.MediaPath))
-                                {
-                                    <div class="text-center">
-                                        <img src="@block.MediaPath" alt="Lesson image block" class="img-fluid rounded-3" style="max-height: 420px;" />
-                                    </div>
-                                }
-                                break;
+                                <div class="mb-3">
+                                    <label for="imageFile" class="form-label fw-medium">Select image (jpg, jpeg, png, gif)</label>
+                                    <input type="file" name="imageFile" id="imageFile" accept=".jpg,.jpeg,.png,.gif" class="form-control" />
+                                </div>
 
-                            case LessonBlockType.Video:
-                                if (!string.IsNullOrWhiteSpace(block.EmbedURL))
-                                {
-                                    <div class="ratio ratio-16x9 rounded-3 overflow-hidden mx-auto" style="max-width: 720px;">
-                                        <iframe src="https://www.youtube.com/embed/@block.EmbedURL"
-                                                title="Lesson video"
-                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                                allowfullscreen></iframe>
-                                    </div>
-                                }
-                                break;
-                        }
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" class="btn btn-light border rounded-pill px-3 btn-cancel-block">Cancel</button>
+                                    <button type="submit" class="btn btn-success rounded-pill px-4">Upload &amp; Save</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- 3. Embed / Video Block Form -->
+                    @{
+                        bool hasVideoError = TempData.Peek("VideoBlockError") is string vidErr && !string.IsNullOrWhiteSpace(vidErr);
+                    }
+                    <div id="panelEmbedBlock" class="card border shadow-sm rounded-4 @(hasVideoError ? "" : "d-none") mt-3">
+                        <div class="card-header bg-light-subtle d-flex justify-content-between align-items-center py-3 px-4">
+                            <span class="fw-semibold d-flex align-items-center gap-2">
+                                <i class="bi bi-play-btn text-danger"></i>
+                                <span>New Embed Block</span>
+                            </span>
+                            <button type="button" class="btn-close btn-cancel-block" aria-label="Close"></button>
+                        </div>
+                        <div class="card-body p-4">
+                            @if (TempData["VideoBlockError"] is string videoError && !string.IsNullOrWhiteSpace(videoError))
+                            {
+                                <div class="alert alert-danger py-2 mb-3 rounded-3" role="alert">@videoError</div>
+                            }
+
+                            <form asp-controller="LessonBlocks" asp-action="AddBlock" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="lessonId" value="@Model.Id" />
+                                <input type="hidden" name="blockType" value="Video" />
+
+                                <div class="mb-3">
+                                    <label for="videoUrl" class="form-label fw-medium">Embed / Video URL</label>
+                                    <input type="url" name="videoUrl" id="videoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" class="btn btn-light border rounded-pill px-3 btn-cancel-block">Cancel</button>
+                                    <button type="submit" class="btn btn-danger rounded-pill px-4">Add Embed Block</button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
                 </div>
-
-                @if (!isLast)
-                {
-                    <hr class="my-1 border-secondary-subtle opacity-50" />
-                }
             }
         </div>
-    }
-    else
-    {
-        <div class="text-center text-muted py-4 px-3 border border-dashed rounded-3 bg-light-subtle mb-4">
-            <div class="small">No content blocks yet. Use the buttons below to start building this lesson.</div>
-        </div>
-    }
-
-    <!-- Block Inserter Links to Dedicated AddBlock View -->
-    <div id="blockInserterWrapper" class="my-4">
-        <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 py-2">
-            <a asp-controller="LessonBlocks"
-               asp-action="AddBlock"
-               asp-route-lessonId="@Model.Id"
-               asp-route-type="@LessonBlockType.Text"
-               class="btn btn-white border shadow-sm rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-medium">
-                <i class="bi bi-fonts text-primary"></i>
-                <span>Add Paragraph</span>
-            </a>
-
-            <a asp-controller="LessonBlocks"
-               asp-action="AddBlock"
-               asp-route-lessonId="@Model.Id"
-               asp-route-type="@LessonBlockType.Image"
-               class="btn btn-white border shadow-sm rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-medium">
-                <i class="bi bi-image text-success"></i>
-                <span>Add Image</span>
-            </a>
-
-            <a asp-controller="LessonBlocks"
-               asp-action="AddBlock"
-               asp-route-lessonId="@Model.Id"
-               asp-route-type="@LessonBlockType.Video"
-               class="btn btn-white border shadow-sm rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2 fw-medium">
-                <i class="bi bi-play-btn text-danger"></i>
-                <span>Add Video Tutorial</span>
-            </a>
-        </div>
-    </div>
+    </article>
 </div>
+
+@if (canManage)
+{
+    <script>
+        (function () {
+            var selector = document.getElementById('blockTypeSelector');
+            var btnText = document.getElementById('btnChooseText');
+            var btnImage = document.getElementById('btnChooseImage');
+            var btnEmbed = document.getElementById('btnChooseEmbed');
+
+            var panelText = document.getElementById('panelTextBlock');
+            var panelImage = document.getElementById('panelImageBlock');
+            var panelEmbed = document.getElementById('panelEmbedBlock');
+
+            var cancelButtons = document.querySelectorAll('.btn-cancel-block');
+
+            function hideAllPanels() {
+                if (panelText) panelText.classList.add('d-none');
+                if (panelImage) panelImage.classList.add('d-none');
+                if (panelEmbed) panelEmbed.classList.add('d-none');
+            }
+
+            function showTextPanel() {
+                if (!selector || !panelText) return;
+                selector.classList.add('d-none');
+                hideAllPanels();
+                panelText.classList.remove('d-none');
+                panelText.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            function showImagePanel() {
+                if (!selector || !panelImage) return;
+                selector.classList.add('d-none');
+                hideAllPanels();
+                panelImage.classList.remove('d-none');
+                panelImage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            function showEmbedPanel() {
+                if (!selector || !panelEmbed) return;
+                selector.classList.add('d-none');
+                hideAllPanels();
+                panelEmbed.classList.remove('d-none');
+                panelEmbed.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            function resetInserter() {
+                hideAllPanels();
+                if (selector) {
+                    selector.classList.remove('d-none');
+                }
+            }
+
+            if (btnText) btnText.addEventListener('click', showTextPanel);
+            if (btnImage) btnImage.addEventListener('click', showImagePanel);
+            if (btnEmbed) btnEmbed.addEventListener('click', showEmbedPanel);
+
+            cancelButtons.forEach(function (btn) {
+                btn.addEventListener('click', resetInserter);
+            });
+
+            var textForm = document.getElementById('addTextBlockForm');
+
+            if (textForm) {
+                textForm.addEventListener('submit', function () {
+                    var textInput = document.getElementById('textContentInput');
+                    var quillEditor = document.querySelector('#quillEditor .ql-editor');
+                    if (!textInput || !quillEditor) return;
+
+                    textInput.setAttribute('value', quillEditor.innerHTML);
+                });
+            }
+        })();
+    </script>
+}
 
 @section Styles {
     <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet" />
+    <style>
+        .lesson-main-card {
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06) !important;
+        }
+
+        .lesson-top-accent {
+            height: 4px;
+            background: linear-gradient(90deg, #0d6efd 0%, #4f8cff 60%, #6ea8fe 100%);
+        }
+
+        .back-pill,
+        .inserter-btn,
+        .action-icon-btn {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+            .back-pill:hover,
+            .inserter-btn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+            }
+
+        .action-icon-btn {
+            width: 30px;
+            height: 30px;
+        }
+
+            .action-icon-btn:not(:disabled):hover {
+                transform: translateY(-1px);
+            }
+
+        .order-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            background-color: #e9ecef;
+            color: #495057;
+        }
+
+        .lesson-editor-block {
+            transition: border-color 0.15s ease;
+        }
+
+            .lesson-editor-block:hover {
+                border-color: #adb5bd !important;
+            }
+
+        .lesson-media-img {
+            max-height: 440px;
+            border: 1px solid rgba(15, 23, 42, 0.06);
+        }
+
+        .lesson-title,
+        .lesson-text-content,
+        .lesson-text-content * {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .lesson-doc-text {
+            font-size: 1.05rem;
+            line-height: 1.75;
+            color: #1e293b;
+        }
+
+            .lesson-doc-text p {
+                margin-bottom: 0.9rem;
+            }
+
+                .lesson-doc-text p:last-child,
+                .lesson-doc-block:last-child .lesson-doc-text p:last-child {
+                    margin-bottom: 0;
+                }
+    </style>
+}
+
+@section Scripts {
+    @if (canManage)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+        <script src="~/js/lesson-blocks.js" asp-append-version="true"></script>
+        <partial name="_ValidationScriptsPartial" />
+    }
 }

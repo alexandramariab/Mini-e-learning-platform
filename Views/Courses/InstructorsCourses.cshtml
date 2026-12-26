@@ -1,0 +1,69 @@
+﻿@model IEnumerable<MiniELearning.Models.Course>
+@using MiniELearning.Models
+
+@{
+    ViewBag.Title = "My Courses";
+}
+@if ((int)(ViewBag.TotalPages ?? 0) > 1)
+{
+    int currentPage = (int)ViewBag.CurrentPage;
+    int totalPages = (int)ViewBag.TotalPages;
+
+    <div class="d-flex justify-content-between align-items-center my-4" style="max-width: 1200px; margin-inline: auto;">
+        <a asp-controller="Courses"
+           asp-action="InstructorsCourses"
+           asp-route-page="@(currentPage - 1)"
+           class="btn btn-outline-secondary @(currentPage <= 1 ? "disabled" : "")">
+            Previous
+        </a>
+
+        <span class="text-muted">Page @currentPage of @totalPages</span>
+
+        <a asp-controller="Courses"
+           asp-action="InstructorsCourses"
+           asp-route-page="@(currentPage + 1)"
+           class="btn btn-outline-secondary @(currentPage >= totalPages ? "disabled" : "")">
+            Next
+        </a>
+    </div>
+}
+@if (Model.Any())
+{
+    @foreach (var course in Model)
+    {
+        <partial name="_InstructorCard" model="course" />
+        <br />
+    }
+}
+else
+{
+    <p class="text-center text-muted"> You've got no courses yet.</p>
+    <div class="d-flex justify-content-center">
+       <a class="btn btn-primary btn-sm px-4 py-2" asp-area="" asp-controller="Courses" asp-action="Create">Add course</a>
+    </div>
+}
+
+@if ((int)(ViewBag.TotalPages ?? 0) > 1)
+{
+    int currentPage = (int)ViewBag.CurrentPage;
+    int totalPages = (int)ViewBag.TotalPages;
+
+    <div class="d-flex justify-content-between align-items-center my-4" style="max-width: 1200px; margin-inline: auto;">
+        <a asp-controller="Courses"
+           asp-action="InstructorsCourses"
+           asp-route-page="@(currentPage - 1)"
+           class="btn btn-outline-secondary @(currentPage <= 1 ? "disabled" : "")">
+            Previous
+        </a>
+
+        <span class="text-muted">Page @currentPage of @totalPages</span>
+
+        <a asp-controller="Courses"
+           asp-action="InstructorsCourses"
+           asp-route-page="@(currentPage + 1)"
+           class="btn btn-outline-secondary @(currentPage >= totalPages ? "disabled" : "")">
+            Next
+        </a>
+    </div>
+}
+
