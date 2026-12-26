@@ -4,12 +4,7 @@
 
 @{
     ViewBag.Title = "Courses";
-    var statusClass = Model.Status.ToString() switch
-    {
-        "Approved" => "bg-success text-white",
-        "Rejected" => "bg-danger text-white",
-        _ => "bg-light text-dark" // Pentru Pending sau orice altă valoare implicită
-    };
+    bool canManage = ViewBag.CanManageCourse as bool? ?? false;
 }
 @if (ViewBag.Message != null)
 {
@@ -59,96 +54,98 @@
                     <i class="bi bi-person text-warning me-2 fs-6"></i> <span>Owner: <strong>@Model.User?.UserName</strong></span>
                 </span>
 
-                <span class="badge @statusClass px-3 py-1.5 rounded-pill fw-medium" style="font-size: 0.75rem; letter-spacing: 0.5px; text-transform: uppercase;">
-                    @Model.Status
-                </span>
             </div>
 
             <!-- Descrierea cursului -->
-            <!--moderation status and feedback -->
-            @if (Model.Status == Status.Rejected)
-            {
-                <div class="alert alert-danger mb-4">
-                    <strong>This course was rejected.</strong>
-                    @if (!string.IsNullOrWhiteSpace(Model.AdminFeedback))
-                    {
-                        <div class="mt-1">Feedback: @Model.AdminFeedback</div>
-                    }
-                    <div class="mt-1 small">Edit the course to send it back for review.</div>
+            <div class="mb-5">
+                <h5 class="text-muted fw-semibold mb-3 text-uppercase fs-6" style="letter-spacing: 0.5px;">About this course</h5>
+                <div class="card-text text-secondary fs-6" style="line-height: 1.7;">
+                    @Model.Description
                 </div>
-            }
-            else if (Model.Status == Status.Pending)
-            {
-                <div class="alert alert-info mb-4">
-                    This course is waiting for approval and is not visible in the catalog yet.
-                    @if (!string.IsNullOrWhiteSpace(Model.AdminFeedback))
-                    {
-                        <div class="mt-1">Previous feedback: @Model.AdminFeedback</div>
-                    }
-                </div>
-            }
-
+            </div>
+            <br />
             <!-- D1-14: Enroll + Add to wishlist (visitors and students) -->
             <div class="d-flex justify-content-start gap-2">
                 <partial name="_StudentActions" model="Model" />
             </div>
-
-            <!-- D1-14: only the owner of the course and the admin see these buttons -->
-            @if (ViewBag.CanManage == true)
+            @if (canManage)
             {
-            <!-- Butonul de editare + stergere de la final -->
-            <div class="d-flex flex-row justify-content-between align-items-center">
-                <a asp-controller="Courses" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-success px-4 py-2">
-                    <i class="bi bi-pencil-square me-1"></i> Edit the course
-                </a>
+                <!--moderation status and feedback -->
+                @if (Model.Status == Status.Rejected)
+                {
+                    <div class="alert alert-danger mb-4">
+                        <strong>This course was rejected.</strong>
+                        @if (!string.IsNullOrWhiteSpace(Model.AdminFeedback))
+                        {
+                            <div class="mt-1">Feedback: @Model.AdminFeedback</div>
+                        }
+                        <div class="mt-1 small">Edit the course to send it back for review.</div>
+                    </div>
+                }
+                else if (Model.Status == Status.Pending)
+                {
+                    <div class="alert alert-info mb-4">
+                        This course is waiting for approval and is not visible in the catalog yet.
+                        @if (!string.IsNullOrWhiteSpace(Model.AdminFeedback))
+                        {
+                            <div class="mt-1">Previous feedback: @Model.AdminFeedback</div>
+                        }
+                    </div>
+                }
 
-                <a asp-controller="Lessons" asp-action="Create" asp-route-courseId="@Model.Id" class="btn btn-success px-4 py-2">
-                    <i class="bi bi-pencil-square me-1"></i> Add a new lesson
-                </a>
+                <!-- Butonul de editare + stergere de la final -->
+                <div class="d-flex flex-row justify-content-between align-items-center">
+                    <a asp-controller="Courses" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-success px-4 py-2">
+                        <i class="bi bi-pencil-square me-1"></i> Edit the course
+                    </a>
+                    <a asp-controller="Lessons" asp-action="Create" asp-route-courseId="@Model.Id" class="btn btn-success px-4 py-2">
+                        <i class="bi bi-pencil-square me-1"></i> Add a new lesson
+                    </a>
+                    
 
-                @{
+                    @{
                         var modalId = $"deleteModal-{Model.Id}";
                     }
 
-                <!-- Butonul care deschide popup-ul -->
-                <button type="button"
-                        class="btn btn-danger px-4 py-2"
-                        data-bs-toggle="modal"
-                        data-bs-target="#@modalId"
-                        data-toggle="modal"
-                        data-target="#@modalId">
-                    <i class="bi bi-trash me-1"></i> Delete the course
-                </button>
+                    <!-- Butonul care deschide popup-ul -->
+                    <button type="button"
+                            class="btn btn-danger px-4 py-2"
+                            data-bs-toggle="modal"
+                            data-bs-target="#@modalId"
+                            data-toggle="modal"
+                            data-target="#@modalId">
+                        <i class="bi bi-trash me-1"></i> Delete the course
+                    </button>
 
-                <!-- Modal -->
-                <div class="modal fade" id="@modalId" tabindex="-1" role="dialog" aria-labelledby="@($"{modalId}-label")" aria-hidden="true">
-                    <div class="modal-dialog" role="document">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="@($"{modalId}-label")">Confirm deletion</h5>
-                                <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close">
-                                </button>
-                            </div>
-                            <div class="modal-body">
-                                Are you sure you want to delete <strong>@Model.Title</strong>? This action cannot be undone.
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
-
-                                <form method="post" asp-controller="Courses" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-danger">
-                                        <i class="bi bi-trash me-1"></i> Yes, delete
+                    <!-- Modal -->
+                    <div class="modal fade" id="@modalId" tabindex="-1" role="dialog" aria-labelledby="@($"{modalId}-label")" aria-hidden="true">
+                        <div class="modal-dialog" role="document">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="@($"{modalId}-label")">Confirm deletion</h5>
+                                    <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close">
                                     </button>
-                                </form>
+                                </div>
+                                <div class="modal-body">
+                                    Are you sure you want to delete <strong>@Model.Title</strong>? This action cannot be undone.
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+
+                                    <form method="post" asp-controller="Courses" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-danger">
+                                            <i class="bi bi-trash me-1"></i> Yes, delete
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+                <br />
             }
-            <br /><br />
-
+            <br />
             
             <!-- LECTII -->
             @if (Model.Lessons != null && Model.Lessons.Any())
