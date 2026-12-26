@@ -16,6 +16,7 @@ public interface ICourseAccessService
     Task<bool> CanManageCourseAsync(int courseId, ClaimsPrincipal user);
     Task<bool> CanManageLessonAsync(int lessonId, ClaimsPrincipal user);
     Task<bool> CanManageBlockAsync(int blockId, ClaimsPrincipal user);
+    Task<bool> CanViewCourseAsync(int courseId, ClaimsPrincipal user);
 }
 
 public class CourseAccessService : ICourseAccessService
@@ -53,6 +54,26 @@ public class CourseAccessService : ICourseAccessService
                                                 && b.Lesson != null
                                                 && b.Lesson.Course != null
                                                 && b.Lesson.Course.UserId == userId);
+    }
+    public async Task<bool> CanViewCourseAsync(int courseId, ClaimsPrincipal user)
+    {
+        var courseInfo = await db.Courses
+                                        .Where(c => c.Id == courseId)
+                                        .Select(c => new { c.Status })
+                                        .FirstOrDefaultAsync();
+
+        if (courseInfo is null)
+        {
+            return false;
+        }
+
+        if (courseInfo.Status == Status.Approved)
+        {
+            return true;
+        }
+
+        // Pending sau Rejected: vizibil doar pentru Admin
+        return user.Identity?.IsAuthenticated == true && user.IsInRole("Admin");
     }
 
     public async Task<bool> CanManageCourseAsync(int courseId, ClaimsPrincipal user)

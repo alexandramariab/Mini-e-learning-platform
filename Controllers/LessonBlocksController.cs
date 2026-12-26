@@ -1,24 +1,40 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using System.Text.RegularExpressions;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
+using Microsoft.Identity.Client.NativeInterop;
 using MiniELearning.Data;
 using MiniELearning.Models;
+using MiniELearning.Services;
+using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 namespace MiniELearning.Controllers;
 
 //primeste un LessonId si gestioneaza ordonarea, adaugarea si stergerea blocurilor
+[Authorize]
 public class LessonBlocksController : Controller
 {
     private readonly ApplicationDbContext db;
     private readonly IWebHostEnvironment _env;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly ICourseAccessService _courseAccess;
 
-    public LessonBlocksController(ApplicationDbContext context, IWebHostEnvironment env)
+    public LessonBlocksController(ApplicationDbContext context, 
+                            IWebHostEnvironment env,
+                            UserManager<ApplicationUser> userManager,
+                            RoleManager<IdentityRole> roleManager,
+                            ICourseAccessService courseAccess)
     {
         db = context;
         _env = env;
+        _userManager = userManager;
+        _roleManager = roleManager;
+        _courseAccess = courseAccess;
     }
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles ="Admin,Instructor")]
     public async Task<IActionResult> AddBlock(
                                                 int lessonId,
                                                 string blockType,
@@ -30,6 +46,11 @@ public class LessonBlocksController : Controller
         if (!lessonExists)
         {
             return NotFound();
+        }
+        var canManage = await _courseAccess.CanManageLessonAsync(lessonId, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         if (!Enum.TryParse<LessonBlockType>(blockType?.Trim(), ignoreCase: true, out var parsedType) ||
@@ -118,14 +139,142 @@ public class LessonBlocksController : Controller
         return RedirectToAction("Show", "Lessons", new { id = lessonId });
     }
 
+    [HttpGet]
+    [Authorize(Roles = "Instructor,Admin")]
+    public async Task<IActionResult> EditBlock(int id)
+    {
+        var block = await db.LessonBlocks.FirstOrDefaultAsync(b => b.Id == id);
+        if (block is null)
+        {
+            return NotFound();
+        }
+
+        if (!await _courseAccess.CanManageBlockAsync(id, User))
+        {
+            return Forbid();
+        }
+
+        ViewBag.InitialVideoUrl = block.Type == LessonBlockType.Video && !string.IsNullOrWhiteSpace(block.EmbedURL)
+            ? $"https://www.youtube.com/watch?v={block.EmbedURL}"
+            : string.Empty;
+
+        return View(block);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Instructor,Admin")]
+    public async Task<IActionResult> EditBlock(
+        int id,
+        string? textContent,
+        IFormFile? imageFile,
+        string? videoUrl)
+    {
+        var block = await db.LessonBlocks.FirstOrDefaultAsync(b => b.Id == id);
+        if (block is null)
+        {
+            return NotFound();
+        }
+
+        if (!await _courseAccess.CanManageBlockAsync(id, User))
+        {
+            return Forbid();
+        }
+
+        ViewBag.InitialVideoUrl = videoUrl ?? (block.Type == LessonBlockType.Video && !string.IsNullOrWhiteSpace(block.EmbedURL)
+            ? $"https://www.youtube.com/watch?v={block.EmbedURL}"
+            : string.Empty);
+
+        switch (block.Type)
+        {
+            case LessonBlockType.Text:
+                var sanitizer = new Ganss.Xss.HtmlSanitizer();
+                sanitizer.AllowedTags.Remove("script");
+
+                string sanitizedHtml = sanitizer.Sanitize(textContent ?? string.Empty).Trim();
+                string plainText = Regex.Replace(sanitizedHtml, "<.*?>", string.Empty).Trim();
+                bool hasImage = sanitizedHtml.Contains("<img", StringComparison.OrdinalIgnoreCase);
+
+                if (string.IsNullOrWhiteSpace(plainText) && !hasImage)
+                {
+                    ModelState.AddModelError(string.Empty, "The text block cannot be empty or contain only removed markup.");
+                    block.TextContent = textContent;
+                    return View(block);
+                }
+
+                block.TextContent = sanitizedHtml;
+
+                var validationResults = new List<ValidationResult>();
+                var context = new ValidationContext(block);
+                if (!Validator.TryValidateObject(block, context, validationResults, validateAllProperties: true))
+                {
+                    foreach (var err in validationResults)
+                    {
+                        ModelState.AddModelError(string.Empty, err.ErrorMessage ?? "Invalid block content.");
+                    }
+                    return View(block);
+                }
+                break;
+
+            case LessonBlockType.Image:
+                if (imageFile != null && imageFile.Length > 0)
+                {
+                    var validationError = ValidateImageFile(imageFile);
+                    if (validationError != null)
+                    {
+                        ModelState.AddModelError(string.Empty, validationError);
+                        return View(block);
+                    }
+
+                    block.MediaPath = await SaveImageAsync(imageFile);
+                }
+                else if (string.IsNullOrWhiteSpace(block.MediaPath))
+                {
+                    ModelState.AddModelError(string.Empty, "Please select an image file to upload.");
+                    return View(block);
+                }
+                break;
+
+            case LessonBlockType.Video:
+                if (string.IsNullOrWhiteSpace(videoUrl))
+                {
+                    ModelState.AddModelError(string.Empty, "Please enter a valid YouTube URL.");
+                    return View(block);
+                }
+
+                var extractedVideoId = ExtractYouTubeId(videoUrl);
+                if (string.IsNullOrWhiteSpace(extractedVideoId))
+                {
+                    ModelState.AddModelError(string.Empty, "Could not extract a valid YouTube video ID from the provided URL.");
+                    return View(block);
+                }
+
+                block.EmbedURL = extractedVideoId;
+                break;
+        }
+
+        await db.SaveChangesAsync();
+
+        TempData["message"] = "Block updated successfully.";
+        TempData["messageType"] = "alert-success";
+
+        return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles ="Admin,Instructor")]
     public async Task<IActionResult> DeleteBlock(int id)
     {
         var block = await db.LessonBlocks.FindAsync(id);
         if (block is null)
         {
             return NotFound();
+        }
+        var canManage = await _courseAccess.CanManageBlockAsync(block.Id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         int lessonId = block.LessonId;
@@ -224,12 +373,18 @@ public class LessonBlocksController : Controller
     }
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles ="Admin,Instructor")]
     public async Task<IActionResult> MoveUp(int id)
     {
         var block = await db.LessonBlocks.FindAsync(id);
         if (block is null)
         {
             return NotFound();
+        }
+        var canManage = await _courseAccess.CanManageBlockAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         var previousBlock = await db.LessonBlocks
@@ -257,6 +412,11 @@ public class LessonBlocksController : Controller
         if (block is null)
         {
             return NotFound();
+        }
+        var canManage = await _courseAccess.CanManageBlockAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         var nextBlock = await db.LessonBlocks

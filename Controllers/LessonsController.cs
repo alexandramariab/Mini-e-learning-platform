@@ -8,6 +8,7 @@ using MiniELearning.Services;
 
 namespace MiniELearning.Controllers;
 
+[Authorize]
 public class LessonsController : Controller
 {
     private readonly ApplicationDbContext db;
@@ -29,6 +30,7 @@ public class LessonsController : Controller
         _roleManager = roleManager;
         _courseAccess = courseAccess;
     }
+
     [Authorize(Roles =("Student,Instructor,Admin"))]
     public async Task<IActionResult> Show(int id)
     {
@@ -37,6 +39,10 @@ public class LessonsController : Controller
                                     .Include(l => l.Blocks.OrderBy(b => b.Order))
                                     .FirstOrDefaultAsync(l => l.Id == id);
         if (lesson == null)
+        {
+            return NotFound();
+        }
+        if (!lesson.CourseId.HasValue || !await _courseAccess.CanViewCourseAsync(lesson.CourseId.Value, User))
         {
             return NotFound();
         }
@@ -75,6 +81,7 @@ public class LessonsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Instructor,Admin")]
     public async Task<IActionResult> Create(Lesson lesson)
     {
         var course = await db.Courses.FindAsync(lesson.CourseId);
@@ -82,13 +89,13 @@ public class LessonsController : Controller
         {
             return NotFound();
         }
-        var canManage = await _courseAccess.CanManageLessonAsync(course.Id, User);
-        //if (!canManage)
-        //{
-        //    return Forbid();
-        //}
+        var canManage = await _courseAccess.CanManageCourseAsync(course.Id, User);
+        if (!canManage)
+        {
+            return Forbid();
+        }
 
-        // Verificăm dacă OrdNum este deja ocupat în acest curs
+        // Verificam daca OrdNum este deja ocupat in acest curs
         bool isOrdNumTaken = await db.Lessons
             .AnyAsync(l => l.CourseId == lesson.CourseId && l.OrdNum == lesson.OrdNum);
 

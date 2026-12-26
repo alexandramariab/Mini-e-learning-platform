@@ -74,6 +74,10 @@ public class CoursesController : Controller
         {
             return NotFound();
         }
+        if (!await _courseAccess.CanViewCourseAsync(id, User))
+        {
+            return NotFound();
+        }
         if (TempData.ContainsKey("message"))
         {
             ViewBag.Message = TempData["message"];
@@ -94,6 +98,8 @@ public class CoursesController : Controller
         var query = db.Courses.Include(c => c.Category)
                               .Include(u => u.User)
                               .Where(c => c.UserId == userId) // instructorul care a creat cursul
+                              .Include(c=>c.Lessons)
+                                .ThenInclude(c=>c.Blocks)
                               .OrderBy(c => c.Title);
 
         var totalCount = await query.CountAsync();
@@ -321,7 +327,7 @@ public class CoursesController : Controller
         await db.SaveChangesAsync();
 
         TempData["SuccessMessage"] = "The course was deleted successfully.";
-        return RedirectToAction("InstructorsCourses", "Courses");
+        return RedirectToAction(User.IsInRole("Admin") ? "Index" : "InstructorsCourses", "Courses");
     }
 
 
