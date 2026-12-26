@@ -104,17 +104,23 @@
                     <span class="fw-semibold">New Embed Block</span>
                 </div>
                 <div class="card-body p-4">
-                    <form asp-controller="LessonBlocks" asp-action="AddBlock" method="post">
+                    <form asp-controller="LessonBlocks" asp-action="AddBlock" method="post" enctype="multipart/form-data">
                         @Html.AntiForgeryToken()
                         <input type="hidden" asp-for="LessonId" />
                         <input type="hidden" name="blockType" value="@LessonBlockType.Video" />
 
                         <div class="mb-3">
-                            <label for="videoUrl" class="form-label fw-medium">Embed / Video URL</label>
+                            <label for="videoFile" class="form-label fw-medium">Upload video file (.mp4, .webm)</label>
+                            <input type="file" name="videoFile" id="videoFile" accept=".mp4,.webm,video/mp4,video/webm" class="form-control" />
+                            <div class="form-text">Supported formats: MP4, WebM. Maximum size: 100 MB (server request limit: 200 MB).</div>
+                            <span asp-validation-for="MediaPath" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="videoUrl" class="form-label fw-medium">Or YouTube Video URL</label>
                             <input type="url" name="videoUrl" id="videoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
-                            <span class="text-danger small d-block mt-1">
-                                <span asp-validation-for="EmbedURL" class="text-danger small d-block mt-1"></span>
-                            </span>
+                            <div class="form-text">Paste a YouTube watch, embed, or shorts link if you prefer an external video.</div>
+                            <span asp-validation-for="EmbedURL" class="text-danger small d-block mt-1"></span>
                         </div>
 
                         <div class="d-flex justify-content-end gap-2">
@@ -124,7 +130,7 @@
                                class="btn btn-light border rounded-pill px-3">
                                 Cancel
                             </a>
-                            <button type="submit" class="btn btn-danger rounded-pill px-4">Add Embed Block</button>
+                            <button type="submit" class="btn btn-danger rounded-pill px-4">Save Video Block</button>
                         </div>
                     </form>
                 </div>

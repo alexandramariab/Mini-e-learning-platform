@@ -351,6 +351,11 @@
 
                                 <div class="mb-3">
                                     <label for="imageFile" class="form-label fw-medium">Select image (jpg, jpeg, png, gif)</label>
+                                    <div class="mb-3">
+                                        <label for="imageFile" class="form-label fw-medium">Select image (jpg, jpeg, png, gif)</label>
+                                        <input type="file" name="imageFile" id="imageFile" accept=".jpg,.jpeg,.png,.gif" class="form-control" />
+                                        <div class="form-text">Supported formats: JPG, JPEG, PNG, GIF. Maximum size: 10 MB.</div>
+                                    </div>
                                     <input type="file" name="imageFile" id="imageFile" accept=".jpg,.jpeg,.png,.gif" class="form-control" />
                                 </div>
 
@@ -388,11 +393,13 @@
                                 <div class="mb-3">
                                     <label for="videoFile" class="form-label fw-medium">Upload video file (.mp4, .webm)</label>
                                     <input type="file" name="videoFile" id="videoFile" accept=".mp4,.webm,video/mp4,video/webm" class="form-control" />
+                                    <div class="form-text">Supported formats: MP4, WebM. Maximum size: 100 MB (server request limit: 200 MB).</div>
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="videoUrl" class="form-label fw-medium">Or YouTube Video URL</label>
                                     <input type="url" name="videoUrl" id="videoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
+                                    <div class="form-text">Paste a YouTube watch, embed, or shorts link if you prefer an external video.</div>
                                 </div>
 
                                 <div class="d-flex justify-content-end gap-2">
