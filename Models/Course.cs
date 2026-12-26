@@ -37,6 +37,15 @@ namespace MiniELearning.Models
         [NotMapped] //nu vrem sa stocam informatia asta in tabel
         public int CurrentEnrollments => Enrollments.Count; // D1-16: needs Include(c => c.Enrollments)
 
+         // D1-18: how many places are left, never below 0
+        [NotMapped]
+        public int AvailableSeats => Math.Max(0, (MaxEnrollments ?? 0) - CurrentEnrollments);
+
+
+        // D1-18: concurrency token, SQL Server changes it at every UPDATE of the course
+        [Timestamp]
+        public byte[]? RowVersion { get; set; }
+
 
         [Required(ErrorMessage = "Please select the level of the course.")]
         public Level? Level { get; set; }
