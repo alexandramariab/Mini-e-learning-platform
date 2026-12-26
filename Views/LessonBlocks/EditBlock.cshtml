@@ -18,14 +18,15 @@
     </div>
 
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
-        <div class="card-header bg-light-subtle border-bottom px-4 py-3">
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1">
-                Edit @Model.Type Block
-            </span>
-            <span class="text-muted small">@Model.Type Block</span>
+        <div class="card-header bg-white border-bottom px-4 py-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 me-2">
+                    Edit @Model.Type Block
+                </span>
+                <span class="text-muted small">@Model.Type Block</span>
+            </div>
+            <h1 class="h4 fw-bold mb-0">Edit Content Block</h1>
         </div>
-        <h1 class="h3 fw-bold mb-0">Edit Content Block</h1>
-    </div>
 
         <div class="card-body p-4 p-md-5">
             @if (!ViewData.ModelState.IsValid)
@@ -33,18 +34,20 @@
                 <div asp-validation-summary="All" class="alert alert-danger rounded-3 mb-4"></div>
             }
 
-        @switch (Model.Type)
-        {
-            case LessonBlockType.Text:
+            @switch (Model.Type)
+            {
+                case LessonBlockType.Text:
                     <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post" id="editTextBlockForm">
                         @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="LessonId" />
+                        <input type="hidden" asp-for="Type" />
                         <input type="hidden" name="textContent" id="editTextContentInput" />
 
                         <div class="mb-3">
                             <label class="form-label fw-medium">Text Content</label>
                             <div id="quillEditEditor" style="min-height: 220px;" class="bg-white">@Html.Raw(Model.TextContent)</div>
-                                </div>
-                            }
+                            <span asp-validation-for="TextContent" class="text-danger small d-block mt-1"></span>
                         </div>
 
                         <div class="d-flex justify-content-end gap-2 mt-4">
@@ -56,15 +59,14 @@
                             </button>
                         </div>
                     </form>
-                </div>
-                break;
+                    break;
 
-            case LessonBlockType.Image:
-                <div class="card-header bg-white d-flex align-items-center gap-2 py-3 px-4 border-bottom">
-                    <i class="bi bi-image text-success"></i>
-                    <span class="fw-semibold">Edit Image Block</span>
-                </div>
-                <div class="card-body p-4">
+                case LessonBlockType.Image:
+                    <div class="d-flex align-items-center gap-2 pb-3 mb-4 border-bottom">
+                        <i class="bi bi-image text-success"></i>
+                        <span class="fw-semibold">Edit Image Block</span>
+                    </div>
+
                     <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
                         @Html.AntiForgeryToken()
                         <input type="hidden" asp-for="Id" />
@@ -95,17 +97,19 @@
                             </button>
                         </div>
                     </form>
-                </div>
-                break;
+                    break;
 
-            case LessonBlockType.Video:
-                <div class="card-header bg-white d-flex align-items-center gap-2 py-3 px-4 border-bottom">
-                    <i class="bi bi-play-btn text-danger"></i>
-                    <span class="fw-semibold">Edit Embed Block</span>
-                </div>
-                <div class="card-body p-4">
+                case LessonBlockType.Video:
+                    <div class="d-flex align-items-center gap-2 pb-3 mb-4 border-bottom">
+                        <i class="bi bi-play-btn text-danger"></i>
+                        <span class="fw-semibold">Edit Embed Block</span>
+                    </div>
+
                     <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post">
                         @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="LessonId" />
+                        <input type="hidden" asp-for="Type" />
 
                         @if (!string.IsNullOrWhiteSpace(Model.EmbedURL))
                         {
@@ -120,6 +124,7 @@
                         <div class="mb-3">
                             <label for="videoUrl" class="form-label fw-medium">YouTube Video URL</label>
                             <input type="url" name="videoUrl" id="videoUrl" value="@initialVideoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
+                            <span asp-validation-for="EmbedURL" class="text-danger small d-block mt-1"></span>
                         </div>
 
                         <div class="d-flex justify-content-end gap-2 mt-4">
@@ -131,11 +136,10 @@
                             </button>
                         </div>
                     </form>
-                </div>
-                break;
-        }
+                    break;
+            }
+        </div>
     </div>
-</div>
 </div>
 
 @section Styles {
