@@ -22,7 +22,10 @@
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1">
                 Edit @Model.Type Block
             </span>
+            <span class="text-muted small">@Model.Type Block</span>
         </div>
+        <h1 class="h3 fw-bold mb-0">Edit Content Block</h1>
+    </div>
 
         <div class="card-body p-4 p-md-5">
             @if (!ViewData.ModelState.IsValid)
@@ -30,9 +33,9 @@
                 <div asp-validation-summary="All" class="alert alert-danger rounded-3 mb-4"></div>
             }
 
-            @switch (Model.Type)
-            {
-                case LessonBlockType.Text:
+        @switch (Model.Type)
+        {
+            case LessonBlockType.Text:
                     <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post" id="editTextBlockForm">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="textContent" id="editTextContentInput" />
@@ -40,6 +43,8 @@
                         <div class="mb-3">
                             <label class="form-label fw-medium">Text Content</label>
                             <div id="quillEditEditor" style="min-height: 220px;" class="bg-white">@Html.Raw(Model.TextContent)</div>
+                                </div>
+                            }
                         </div>
 
                         <div class="d-flex justify-content-end gap-2 mt-4">
@@ -51,11 +56,21 @@
                             </button>
                         </div>
                     </form>
-                    break;
+                </div>
+                break;
 
-                case LessonBlockType.Image:
+            case LessonBlockType.Image:
+                <div class="card-header bg-white d-flex align-items-center gap-2 py-3 px-4 border-bottom">
+                    <i class="bi bi-image text-success"></i>
+                    <span class="fw-semibold">Edit Image Block</span>
+                </div>
+                <div class="card-body p-4">
                     <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
                         @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="LessonId" />
+                        <input type="hidden" asp-for="Type" />
+                        <input type="hidden" asp-for="MediaPath" />
 
                         @if (!string.IsNullOrWhiteSpace(Model.MediaPath))
                         {
@@ -68,6 +83,7 @@
                         <div class="mb-3">
                             <label for="imageFile" class="form-label fw-medium">Replace Image (optional — jpg, jpeg, png, gif)</label>
                             <input type="file" name="imageFile" id="imageFile" accept=".jpg,.jpeg,.png,.gif" class="form-control" />
+                            <span asp-validation-for="MediaPath" class="text-danger small d-block mt-1"></span>
                         </div>
 
                         <div class="d-flex justify-content-end gap-2 mt-4">
@@ -79,9 +95,15 @@
                             </button>
                         </div>
                     </form>
-                    break;
+                </div>
+                break;
 
-                case LessonBlockType.Video:
+            case LessonBlockType.Video:
+                <div class="card-header bg-white d-flex align-items-center gap-2 py-3 px-4 border-bottom">
+                    <i class="bi bi-play-btn text-danger"></i>
+                    <span class="fw-semibold">Edit Embed Block</span>
+                </div>
+                <div class="card-body p-4">
                     <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post">
                         @Html.AntiForgeryToken()
 
@@ -109,10 +131,11 @@
                             </button>
                         </div>
                     </form>
-                    break;
-            }
-        </div>
+                </div>
+                break;
+        }
     </div>
+</div>
 </div>
 
 @section Styles {

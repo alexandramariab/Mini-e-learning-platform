@@ -64,7 +64,10 @@
                 </div>
             </div>
             <br />
-            
+            <!-- D1-14: Enroll + Add to wishlist (visitors and students) -->
+            <div class="d-flex justify-content-start gap-2">
+                <partial name="_StudentActions" model="Model" />
+            </div>
             @if (canManage)
             {
                 <!--moderation status and feedback -->

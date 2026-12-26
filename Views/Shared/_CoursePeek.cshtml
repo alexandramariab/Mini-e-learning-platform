@@ -36,6 +36,7 @@
 
                 <div class="d-flex justify-content-start gap-2 mb-3">
                     <a class="btn btn-primary btn-sm px-4 py-2" asp-controller="Courses" asp-action="Show" asp-route-id="@Model.Id">View course</a>
+                <partial name="_StudentActions" model="Model" />
                 </div>
             </div>
 

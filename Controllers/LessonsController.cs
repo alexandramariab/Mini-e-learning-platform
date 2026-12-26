@@ -123,4 +123,109 @@ public class LessonsController : Controller
 
         return RedirectToAction("Show", "Courses", new { id = lesson.CourseId });
     }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var lesson = await db.Lessons.FirstOrDefaultAsync(l => l.Id == id);
+        if (lesson == null)
+        {
+            return NotFound();
+        }
+
+        var course = await db.Courses.FirstOrDefaultAsync(c => c.Id == lesson.CourseId);
+        ViewBag.CourseTitle = course?.Title ?? "Course";
+        ViewBag.ExistingLessons = await db.Lessons
+                                .Where(l => l.CourseId == lesson.CourseId)
+                                .OrderBy(l => l.OrdNum)
+                                .ToListAsync();
+
+        return View(lesson);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, Lesson input)
+    {
+        if (id != input.Id)
+        {
+            return BadRequest();
+        }
+
+        var lesson = await db.Lessons.FirstOrDefaultAsync(l => l.Id == id);
+        if (lesson == null)
+        {
+            return NotFound();
+        }
+
+        input.CourseId ??= lesson.CourseId;
+
+        ModelState.Clear();
+        TryValidateModel(input);
+
+        bool isOrdNumTaken = await db.Lessons.AnyAsync(l =>
+            l.CourseId == lesson.CourseId &&
+            l.Id != lesson.Id &&
+            l.OrdNum == input.OrdNum);
+
+        if (isOrdNumTaken)
+        {
+            ModelState.AddModelError(nameof(Lesson.OrdNum),
+                $"Order number #{input.OrdNum} is already occupied.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            var course = await db.Courses.FirstOrDefaultAsync(c => c.Id == lesson.CourseId);
+            ViewBag.CourseTitle = course?.Title ?? "Course";
+            ViewBag.ExistingLessons = await db.Lessons
+                .Where(l => l.CourseId == lesson.CourseId)
+                .OrderBy(l => l.OrdNum)
+                .ToListAsync();
+
+            return View(input);
+        }
+
+        lesson.Title = input.Title.Trim();
+        lesson.OrdNum = input.OrdNum;
+
+        await db.SaveChangesAsync();
+        TempData["SuccessMessage"] = $"Lesson was edited successfully.";
+
+        return RedirectToAction("Show", "Lessons", new { id = lesson.Id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var lesson = await db.Lessons
+            .Include(l => l.Blocks)
+            .FirstOrDefaultAsync(l => l.Id == id);
+
+        if (lesson == null)
+        {
+            return NotFound();
+        }
+
+        int? courseId = lesson.CourseId;
+
+        if (lesson.Blocks != null && lesson.Blocks.Any())
+        {
+            db.LessonBlocks.RemoveRange(lesson.Blocks);
+        }
+
+        db.Lessons.Remove(lesson);
+        await db.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = $"Lesson was deleted successfully.";
+
+        if (courseId.HasValue)
+        {
+            return RedirectToAction("Show", "Courses", new { id = courseId.Value });
+        }
+
+        return RedirectToAction("Index", "Courses");
+    }
+
 }

@@ -40,6 +40,12 @@ namespace MiniELearning.Areas.Identity.Pages.Account
 
         public string ReturnUrl { get; set; }
 
+        // D1-15: not shown when the user clicked Login or Register in the menu
+        public bool ShowContinueMessage => !FromMenu && !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl != Url.Content("~/");
+
+        // D1-15: true when the page was opened from the menu
+        [BindProperty(SupportsGet = true)]
+        public bool FromMenu { get; set; }
         public IList<AuthenticationScheme> ExternalLogins { get; set; }
 
         public class InputModel
@@ -74,13 +80,19 @@ namespace MiniELearning.Areas.Identity.Pages.Account
 
         public async Task OnGetAsync(string returnUrl = null)
         {
-            ReturnUrl = returnUrl;
+            // D1-15: keep the address only if it is from our site
+            ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
-            returnUrl ??= Url.Content("~/");
+            // D1-15: a missing address or a link to another site is ignored -> home page
+            if (!Url.IsLocalUrl(returnUrl))
+            {
+                returnUrl = Url.Content("~/");
+            }
+            ReturnUrl = returnUrl; // D1-14: keep the address when the form has errors
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
             if (ModelState.IsValid)
             {

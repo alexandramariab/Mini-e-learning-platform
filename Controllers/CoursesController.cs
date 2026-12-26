@@ -61,7 +61,7 @@ public class CoursesController : Controller
     }
 
     [HttpGet]
-    [Authorize(Roles ="Admin,Instructor,Student")]
+    [AllowAnonymous] // D1-14: visitors can see the approved courses
     public async Task<IActionResult> Show(int id)
     {
         Course? c = await db.Courses
@@ -78,6 +78,16 @@ public class CoursesController : Controller
         {
             return NotFound();
         }
+
+        // D1-14: a course that is not approved is visible only for its owner and for the admin
+        bool canManage = User.IsInRole("Admin") ||
+                         (c.UserId != null && c.UserId == _userManager.GetUserId(User));
+        if (c.Status != Status.Approved && !canManage)
+        {
+            return NotFound();
+        }
+        ViewBag.CanManage = canManage;
+
         if (TempData.ContainsKey("message"))
         {
             ViewBag.Message = TempData["message"];
@@ -85,6 +95,53 @@ public class CoursesController : Controller
         ViewBag.CanManageCourse = await _courseAccess.CanManageCourseAsync(id, User);
         return View(c);
     }
+
+    // D1-14: enroll in a course (the button is visible for visitors too)
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Enroll(int id)
+    {
+        return await StudentActionAsync(id);
+    }
+
+    // D1-14: add a course to the wishlist (the button is visible for visitors too)
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddToWishlist(int id)
+    {
+        return await StudentActionAsync(id);
+    }
+
+    // D1-14: the common checks for Enroll and AddToWishlist. Nothing is saved in the database.
+    private async Task<IActionResult> StudentActionAsync(int id)
+    {
+        bool courseExists = await db.Courses.AnyAsync(c => c.Id == id && c.Status == Status.Approved);
+        if (!courseExists)
+        {
+            return NotFound();
+        }
+
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return RedirectToPage("/Account/Login", new
+            {
+                area = "Identity",
+                returnUrl = Url.Action("Show", "Courses", new { id })
+            });
+        }
+
+        // only the students can enroll or use the wishlist
+        if (!User.IsInRole("Student"))
+        {
+            return Forbid();
+        }
+
+        TempData["InfoMessage"] = "This feature will be available soon.";
+        return RedirectToAction("Show", new { id });
+    }
+
 
     [HttpGet]
     [Authorize(Roles = "Instructor,Admin")]
