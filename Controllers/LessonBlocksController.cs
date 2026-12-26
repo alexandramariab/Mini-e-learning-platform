@@ -14,6 +14,7 @@ namespace MiniELearning.Controllers;
 [Authorize] // D1-14: visitors are sent to Login
 public class LessonBlocksController : Controller
 {
+    private const long MaxVideoBytes = 100L * 1024 * 1024;
     private readonly ApplicationDbContext db;
     private readonly IWebHostEnvironment _env;
     private readonly UserManager<ApplicationUser> _userManager;
@@ -67,6 +68,7 @@ public class LessonBlocksController : Controller
         LessonBlockType? blockType,
         string? textContent,
         IFormFile? imageFile,
+        IFormFile? videoFile,
         string? videoUrl)
     {
         ModelState.Remove(nameof(LessonBlock.Lesson));
@@ -131,20 +133,36 @@ public class LessonBlocksController : Controller
                 break;
 
             case LessonBlockType.Video:
-                if (string.IsNullOrWhiteSpace(videoUrl))
+                if (videoFile != null && videoFile.Length > 0)
                 {
-                    ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid video URL.");
-                    return View(block);
-                }
+                    var videoError = ValidateVideoFile(videoFile);
+                    if (videoError != null)
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.MediaPath), videoError);
+                        return View(block);
+                    }
 
-                var youtubeId = ExtractYouTubeId(videoUrl);
-                if (string.IsNullOrWhiteSpace(youtubeId))
+                    block.MediaPath = await SaveVideoAsync(videoFile);
+                    block.EmbedURL = null;
+                }
+                else
                 {
-                    ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid YouTube URL.");
-                    return View(block);
-                }
+                    if (string.IsNullOrWhiteSpace(videoUrl))
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please select a video file (.mp4, .webm) or enter a valid YouTube URL.");
+                        return View(block);
+                    }
 
-                block.EmbedURL = youtubeId;
+                    var youtubeId = ExtractYouTubeId(videoUrl);
+                    if (string.IsNullOrWhiteSpace(youtubeId))
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid YouTube URL.");
+                        return View(block);
+                    }
+
+                    block.EmbedURL = youtubeId;
+                    block.MediaPath = null;
+                }
                 break;
 
             default:
@@ -191,6 +209,8 @@ public class LessonBlocksController : Controller
 
             case LessonBlockType.Text:
             case LessonBlockType.Video:
+                DeletePhysicalImageIfExists(block.MediaPath);
+                break;
             default:
                 break;
         }
@@ -261,6 +281,40 @@ public class LessonBlocksController : Controller
         await image.CopyToAsync(fileStream);
 
         return $"/images/{fileName}";
+    }
+
+    private static string? ValidateVideoFile(IFormFile video, long maxBytes = MaxVideoBytes)
+    {
+        var allowedExtensions = new[] { ".mp4", ".webm" };
+        var fileExtension = Path.GetExtension(video.FileName).ToLowerInvariant();
+
+        if (!allowedExtensions.Contains(fileExtension))
+        {
+            return "The file should be a video (.mp4 or .webm).";
+        }
+
+        if (video.Length > maxBytes)
+        {
+            var maxMb = maxBytes / (1024 * 1024);
+            return $"The video file cannot exceed {maxMb} MB.";
+        }
+
+        return null;
+    }
+
+    private async Task<string> SaveVideoAsync(IFormFile video)
+    {
+        var folderPath = Path.Combine(_env.WebRootPath, "videos");
+        Directory.CreateDirectory(folderPath);
+
+        var fileExtension = Path.GetExtension(video.FileName).ToLowerInvariant();
+        var fileName = $"{Guid.NewGuid()}{fileExtension}";
+        var storagePath = Path.Combine(folderPath, fileName);
+
+        await using var fileStream = new FileStream(storagePath, FileMode.Create);
+        await video.CopyToAsync(fileStream);
+
+        return $"/videos/{fileName}";
     }
 
     private static string? ExtractYouTubeId(string? url)
@@ -395,6 +449,10 @@ public class LessonBlocksController : Controller
         {
             block.TextContent = StripHtmlTags(block.TextContent);
         }
+        else if (block.Type == LessonBlockType.Video && !string.IsNullOrWhiteSpace(block.EmbedURL))
+        {
+            ViewBag.InitialVideoUrl = $"https://www.youtube.com/watch?v={block.EmbedURL}";
+        }
 
         return View(block);
     }
@@ -408,7 +466,11 @@ public class LessonBlocksController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Instructor")]
-    public async Task<IActionResult> EditBlock(int id, LessonBlock input, IFormFile? imageFile, string? videoUrl)
+    public async Task<IActionResult> EditBlock(int id, 
+                                                LessonBlock input, 
+                                                IFormFile? imageFile, 
+                                                IFormFile? videoFile, 
+                                                string? videoUrl)
     {
         if (id != input.Id)
         {
@@ -461,20 +523,47 @@ public class LessonBlocksController : Controller
                 break;
 
             case LessonBlockType.Video:
-                if (string.IsNullOrWhiteSpace(videoUrl))
+                if (videoFile != null && videoFile.Length > 0)
                 {
-                    ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid video URL.");
+                    var videoError = ValidateVideoFile(videoFile);
+                    if (videoError != null)
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.MediaPath), videoError);
+                        return View(block);
+                    }
+
+                    string? oldMediaPath = block.MediaPath;
+                    block.MediaPath = await SaveVideoAsync(videoFile);
+                    block.EmbedURL = null;
+
+                    if (!string.IsNullOrWhiteSpace(oldMediaPath) && oldMediaPath != block.MediaPath)
+                    {
+                        DeletePhysicalImageIfExists(oldMediaPath);
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(videoUrl))
+                {
+                    var youtubeId = ExtractYouTubeId(videoUrl);
+                    if (string.IsNullOrWhiteSpace(youtubeId))
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid YouTube URL.");
+                        return View(block);
+                    }
+
+                    string? oldMediaPath = block.MediaPath;
+                    block.EmbedURL = youtubeId;
+                    block.MediaPath = null;
+
+                    if (!string.IsNullOrWhiteSpace(oldMediaPath))
+                    {
+                        DeletePhysicalImageIfExists(oldMediaPath);
+                    }
+                }
+                else if (string.IsNullOrWhiteSpace(block.MediaPath) && string.IsNullOrWhiteSpace(block.EmbedURL))
+                {
+                    ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please select a video file (.mp4, .webm) or enter a valid YouTube URL.");
                     return View(block);
                 }
-
-                var youtubeId = ExtractYouTubeId(videoUrl);
-                if (string.IsNullOrWhiteSpace(youtubeId))
-                {
-                    ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid YouTube URL.");
-                    return View(block);
-                }
-
-                block.EmbedURL = youtubeId;
                 break;
         }
 

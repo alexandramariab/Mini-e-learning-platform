@@ -105,13 +105,27 @@
                         <span class="fw-semibold">Edit Embed Block</span>
                     </div>
 
-                    <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post">
+                    <form asp-controller="LessonBlocks" asp-action="EditBlock" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
                         @Html.AntiForgeryToken()
                         <input type="hidden" asp-for="Id" />
                         <input type="hidden" asp-for="LessonId" />
                         <input type="hidden" asp-for="Type" />
+                        <input type="hidden" asp-for="MediaPath" />
 
-                        @if (!string.IsNullOrWhiteSpace(Model.EmbedURL))
+                        @if (!string.IsNullOrWhiteSpace(Model.MediaPath))
+                        {
+                            var mimeType = Model.MediaPath.EndsWith(".webm", StringComparison.OrdinalIgnoreCase)
+                                ? "video/webm"
+                                : "video/mp4";
+
+                            <div class="ratio ratio-16x9 rounded-3 overflow-hidden mb-4 shadow-sm bg-dark">
+                                <video controls preload="metadata" class="w-100 h-100">
+                                    <source src="@Model.MediaPath" type="@mimeType" />
+                                    Your browser does not support HTML5 video.
+                                </video>
+                            </div>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(Model.EmbedURL))
                         {
                             <div class="ratio ratio-16x9 rounded-3 overflow-hidden mb-4 shadow-sm">
                                 <iframe src="https://www.youtube.com/embed/@Model.EmbedURL"
@@ -122,7 +136,13 @@
                         }
 
                         <div class="mb-3">
-                            <label for="videoUrl" class="form-label fw-medium">YouTube Video URL</label>
+                            <label for="videoFile" class="form-label fw-medium">Upload / Replace Video File (.mp4, .webm)</label>
+                            <input type="file" name="videoFile" id="videoFile" accept=".mp4,.webm,video/mp4,video/webm" class="form-control" />
+                            <span asp-validation-for="MediaPath" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="videoUrl" class="form-label fw-medium">Or YouTube Video URL</label>
                             <input type="url" name="videoUrl" id="videoUrl" value="@initialVideoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
                             <span asp-validation-for="EmbedURL" class="text-danger small d-block mt-1"></span>
                         </div>

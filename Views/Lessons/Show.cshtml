@@ -161,7 +161,20 @@
                                             break;
 
                                         case LessonBlockType.Video:
-                                            if (!string.IsNullOrWhiteSpace(block.EmbedURL))
+                                            if (!string.IsNullOrWhiteSpace(block.MediaPath))
+                                            {
+                                                var mimeType = block.MediaPath.EndsWith(".webm", StringComparison.OrdinalIgnoreCase)
+                                                    ? "video/webm"
+                                                    : "video/mp4";
+
+                                                <div class="ratio ratio-16x9 rounded-3 overflow-hidden mx-auto shadow-sm bg-dark" style="max-width: 720px;">
+                                                    <video controls preload="metadata" class="w-100 h-100">
+                                                        <source src="@block.MediaPath" type="@mimeType" />
+                                                        Your browser does not support HTML5 video.
+                                                    </video>
+                                                </div>
+                                            }
+                                            else if (!string.IsNullOrWhiteSpace(block.EmbedURL))
                                             {
                                                 <div class="ratio ratio-16x9 rounded-3 overflow-hidden mx-auto shadow-sm" style="max-width: 720px;">
                                                     <iframe src="https://www.youtube.com/embed/@block.EmbedURL"
@@ -198,7 +211,20 @@
                                         break;
 
                                     case LessonBlockType.Video:
-                                        if (!string.IsNullOrWhiteSpace(block.EmbedURL))
+                                        if (!string.IsNullOrWhiteSpace(block.MediaPath))
+                                        {
+                                            var mimeType = block.MediaPath.EndsWith(".webm", StringComparison.OrdinalIgnoreCase)
+                                                ? "video/webm"
+                                                : "video/mp4";
+
+                                            <div class="ratio ratio-16x9 rounded-3 overflow-hidden mx-auto my-3 shadow-sm bg-dark" style="max-width: 720px;">
+                                                <video controls preload="metadata" class="w-100 h-100">
+                                                    <source src="@block.MediaPath" type="@mimeType" />
+                                                    Your browser does not support HTML5 video.
+                                                </video>
+                                            </div>
+                                        }
+                                        else if (!string.IsNullOrWhiteSpace(block.EmbedURL))
                                         {
                                             <div class="ratio ratio-16x9 rounded-3 overflow-hidden mx-auto my-3 shadow-sm" style="max-width: 720px;">
                                                 <iframe src="https://www.youtube.com/embed/@block.EmbedURL"
@@ -354,19 +380,24 @@
                                 <div class="alert alert-danger py-2 mb-3 rounded-3" role="alert">@videoError</div>
                             }
 
-                            <form asp-controller="LessonBlocks" asp-action="AddBlock" method="post">
+                            <form asp-controller="LessonBlocks" asp-action="AddBlock" method="post" enctype="multipart/form-data">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="lessonId" value="@Model.Id" />
                                 <input type="hidden" name="blockType" value="Video" />
 
                                 <div class="mb-3">
-                                    <label for="videoUrl" class="form-label fw-medium">Embed / Video URL</label>
+                                    <label for="videoFile" class="form-label fw-medium">Upload video file (.mp4, .webm)</label>
+                                    <input type="file" name="videoFile" id="videoFile" accept=".mp4,.webm,video/mp4,video/webm" class="form-control" />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="videoUrl" class="form-label fw-medium">Or YouTube Video URL</label>
                                     <input type="url" name="videoUrl" id="videoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
                                 </div>
 
                                 <div class="d-flex justify-content-end gap-2">
                                     <button type="button" class="btn btn-light border rounded-pill px-3 btn-cancel-block">Cancel</button>
-                                    <button type="submit" class="btn btn-danger rounded-pill px-4">Add Embed Block</button>
+                                    <button type="submit" class="btn btn-danger rounded-pill px-4">Save Video Block</button>
                                 </div>
                             </form>
                         </div>
