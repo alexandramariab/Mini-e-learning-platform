@@ -35,6 +35,7 @@ public class HomeController : Controller
         IQueryable<Course> query = db.Courses
                                 .Include(c => c.Category)
                                 .Include(u => u.User)
+                                .Include(c => c.Enrollments) // D1-16
                                 .Where(c => c.Status == Status.Approved);
 
         // filtrare dupa categoriue

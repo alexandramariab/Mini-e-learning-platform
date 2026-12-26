@@ -1,18 +1,43 @@
 ﻿@model MiniELearning.Models.Course
+@using Microsoft.AspNetCore.Identity
 @using MiniELearning.Models
+@inject UserManager<ApplicationUser> UserManager
 
 @* D1-14: Enroll + Add to wishlist. Visitors and students see the buttons, admins and instructors do not. *@
 @if (Model.Status == Status.Approved && (User.Identity?.IsAuthenticated != true || User.IsInRole("Student")))
 {
-    <form method="post" asp-area="" asp-controller="Courses" asp-action="Enroll" asp-route-id="@Model.Id" class="m-0">
-        <button type="submit" class="btn btn-success btn-sm px-4 py-2">
-            <i class="bi bi-mortarboard me-1"></i> Enroll
-        </button>
-    </form>
+    // D1-16
+    var userId = UserManager.GetUserId(User); // null for visitors
+    bool isEnrolled = userId != null && Model.Enrollments.Any(e => e.UserId == userId);
+    bool isFull = Model.CurrentEnrollments >= Model.MaxEnrollments;
 
-    <form method="post" asp-area="" asp-controller="Courses" asp-action="AddToWishlist" asp-route-id="@Model.Id" class="m-0">
-        <button type="submit" class="btn btn-warning btn-sm px-4 py-2">
-            <i class="bi bi-heart me-1"></i> Add to wishlist
+    if (isEnrolled)
+    {
+        <button type="button" class="btn btn-success btn-sm px-4 py-2" disabled>
+            <i class="bi bi-check-circle-fill me-1"></i> Enrolled
         </button>
-    </form>
+    }
+    else
+    {
+        if (isFull)
+        {
+            <button type="button" class="btn btn-secondary btn-sm px-4 py-2" disabled>
+                <i class="bi bi-people-fill me-1"></i> Course full
+            </button>
+        }
+        else
+        {
+            <form method="post" asp-area="" asp-controller="Courses" asp-action="Enroll" asp-route-id="@Model.Id" class="m-0">
+                <button type="submit" class="btn btn-success btn-sm px-4 py-2">
+                    <i class="bi bi-mortarboard me-1"></i> Enroll
+                </button>
+            </form>
+        }
+
+        <form method="post" asp-area="" asp-controller="Courses" asp-action="AddToWishlist" asp-route-id="@Model.Id" class="m-0">
+            <button type="submit" class="btn btn-warning btn-sm px-4 py-2">
+                <i class="bi bi-heart me-1"></i> Add to wishlist
+            </button>
+        </form>
+    }
 }

@@ -37,6 +37,7 @@ public class CoursesController : Controller
 
         var query = db.Courses.Include(c => c.Category)
                               .Include(u => u.User) //instructorul care a creat cursul
+                              .Include(c => c.Enrollments) // D1-16
                               .OrderBy(c => c.Title);
 
         var totalCount = await query.CountAsync();
@@ -66,6 +67,8 @@ public class CoursesController : Controller
                             .Include(u => u.User) //instructorul care a creat cursul
                             .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
                                 .ThenInclude(l => l.Blocks)
+                            .Include(c => c.Enrollments) // D1-16
+                            .AsSplitQuery() // separate queries for lessons and enrollments
                             .FirstOrDefaultAsync(c => c.Id==id);
         if (c is null)
         {
@@ -88,13 +91,54 @@ public class CoursesController : Controller
         return View(c);
     }
 
-    // D1-14: enroll in a course (the button is visible for visitors too)
+    // D1-16: enroll the student in a course
     [HttpPost]
-    [AllowAnonymous]
+    [AllowAnonymous] // visitors are sent to Login by CheckStudentActionAsync
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Enroll(int id)
     {
-        return await StudentActionAsync(id);
+        var refused = await CheckStudentActionAsync(id);
+        if (refused != null)
+        {
+            return refused;
+        }
+
+        var course = await db.Courses
+                             .Include(c => c.Enrollments)
+                             .FirstAsync(c => c.Id == id);
+        var userId = _userManager.GetUserId(User)!;
+
+        if (course.Enrollments.Any(e => e.UserId == userId))
+        {
+            TempData["InfoMessage"] = "You are already enrolled in this course.";
+            return RedirectToAction("Show", new { id });
+        }
+
+        if (course.CurrentEnrollments >= course.MaxEnrollments)
+        {
+            TempData["ErrorMessage"] = "This course is full.";
+            return RedirectToAction("Show", new { id });
+        }
+
+        db.Enrollments.Add(new Enrollment
+        {
+            UserId = userId,
+            CourseId = id,
+            EnrollmentDate = DateTime.Now
+        });
+
+        try
+        {
+            await db.SaveChangesAsync();
+            TempData["SuccessMessage"] = $"You are now enrolled in \"{course.Title}\".";
+        }
+        catch (DbUpdateException)
+        {
+            // double click: the other request has already saved the enrollment
+            TempData["InfoMessage"] = "You are already enrolled in this course.";
+        }
+
+        return RedirectToAction("Show", new { id });
     }
 
     // D1-14: add a course to the wishlist (the button is visible for visitors too)
@@ -103,11 +147,19 @@ public class CoursesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddToWishlist(int id)
     {
-        return await StudentActionAsync(id);
+        var refused = await CheckStudentActionAsync(id);
+        if (refused != null)
+        {
+            return refused;
+        }
+
+        TempData["InfoMessage"] = "This feature will be available soon.";
+        return RedirectToAction("Show", new { id });
     }
 
-    // D1-14: the common checks for Enroll and AddToWishlist. Nothing is saved in the database.
-    private async Task<IActionResult> StudentActionAsync(int id)
+    // D1-14: the common checks for Enroll and AddToWishlist.
+    // Returns null when the user is a student and the course is approved.
+    private async Task<IActionResult?> CheckStudentActionAsync(int id)
     {
         bool courseExists = await db.Courses.AnyAsync(c => c.Id == id && c.Status == Status.Approved);
         if (!courseExists)
@@ -130,10 +182,8 @@ public class CoursesController : Controller
             return Forbid();
         }
 
-        TempData["InfoMessage"] = "This feature will be available soon.";
-        return RedirectToAction("Show", new { id });
+        return null;
     }
-
 
     [HttpGet]
     [Authorize(Roles ="Instructor,Admin")]
