@@ -62,12 +62,14 @@ public class CoursesController : Controller
     [AllowAnonymous] // D1-14: visitors can see the approved courses
     public async Task<IActionResult> Show(int id)
     {
+        var userId = _userManager.GetUserId(User); // D1-20, null for visitors
         Course? c = await db.Courses
                             .Include(e => e.Category)
                             .Include(u => u.User) //instructorul care a creat cursul
                             .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
                                 .ThenInclude(l => l.Blocks)
                             .Include(c => c.Enrollments) // D1-16
+                            .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
                             .AsSplitQuery() // separate queries for lessons and enrollments
                             .FirstOrDefaultAsync(c => c.Id==id);
         if (c is null)
@@ -138,6 +140,12 @@ public class CoursesController : Controller
             });
 
             db.Entry(course).Property(c => c.MaxEnrollments).IsModified = true;
+            // D1-20: an enrolled course leaves the wishlist, in the same transaction
+            var wishlistItem = await db.Wishlists.FindAsync(userId, id);
+            if (wishlistItem != null)
+            {
+                db.Wishlists.Remove(wishlistItem);
+            }
 
             try
             {
@@ -156,11 +164,31 @@ public class CoursesController : Controller
         return RedirectToAction("Show", new { id });
     }
 
-    // D1-14: add a course to the wishlist (the button is visible for visitors too)
+    // D1-20: the wishlist of the logged in student
+    [HttpGet]
+    [Authorize(Roles = "Student")]
+    public async Task<IActionResult> Wishlist()
+    {
+        var userId = _userManager.GetUserId(User);
+
+        var courses = await db.Courses
+                              .Include(c => c.Category)
+                              .Include(c => c.User)
+                              .Include(c => c.Enrollments)
+                              .Include(c => c.Wishlists.Where(w => w.UserId == userId))
+                              .Where(c => c.Status == Status.Approved
+                                       && c.Wishlists.Any(w => w.UserId == userId))
+                              .OrderBy(c => c.Title)
+                              .ToListAsync();
+
+        return View(courses);
+    }
+
+    // D1-20: add a course to the wishlist (the button is visible for visitors too)
     [HttpPost]
-    [AllowAnonymous]
+    [AllowAnonymous] // visitors are sent to Login by CheckStudentActionAsync
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddToWishlist(int id)
+    public async Task<IActionResult> AddToWishlist(int id, string? returnUrl)
     {
         var refused = await CheckStudentActionAsync(id);
         if (refused != null)
@@ -168,8 +196,75 @@ public class CoursesController : Controller
             return refused;
         }
 
-        TempData["InfoMessage"] = "This feature will be available soon.";
-        return RedirectToAction("Show", new { id });
+        var userId = _userManager.GetUserId(User)!;
+
+        if (await db.Enrollments.AnyAsync(e => e.UserId == userId && e.CourseId == id))
+        {
+            TempData["ErrorMessage"] = "You are already enrolled in this course, so it cannot be added to your wishlist.";
+            return BackTo(returnUrl, id);
+        }
+
+        if (await db.Wishlists.AnyAsync(w => w.UserId == userId && w.CourseId == id))
+        {
+            TempData["InfoMessage"] = "This course is already in your wishlist.";
+            return BackTo(returnUrl, id);
+        }
+
+        db.Wishlists.Add(new Wishlist
+        {
+            UserId = userId,
+            CourseId = id,
+            AddedDate = DateTime.Now
+        });
+
+        try
+        {
+            await db.SaveChangesAsync();
+            TempData["SuccessMessage"] = "The course was added to your wishlist.";
+        }
+        catch (DbUpdateException)
+        {
+            // double click: the other request has already saved it
+            TempData["InfoMessage"] = "This course is already in your wishlist.";
+        }
+
+        return BackTo(returnUrl, id);
+    }
+
+    // D1-20: remove a course from the wishlist of the logged in student
+    [HttpPost]
+    [Authorize(Roles = "Student")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveFromWishlist(int id, string? returnUrl)
+    {
+        var userId = _userManager.GetUserId(User)!;
+
+        // the student is part of the key, so nobody can remove from another wishlist
+        var deleted = await db.Wishlists
+                              .Where(w => w.UserId == userId && w.CourseId == id)
+                              .ExecuteDeleteAsync();
+
+        if (deleted > 0)
+        {
+            TempData["SuccessMessage"] = "The course was removed from your wishlist.";
+        }
+        else
+        {
+            TempData["InfoMessage"] = "This course is not in your wishlist.";
+        }
+
+        return BackTo(returnUrl, id);
+    }
+
+    // D1-20: back to the page where the button was clicked (only pages from our site)
+    private IActionResult BackTo(string? returnUrl, int courseId)
+    {
+        if (Url.IsLocalUrl(returnUrl))
+        {
+            return LocalRedirect(returnUrl);
+        }
+
+        return RedirectToAction("Show", new { id = courseId });
     }
 
     // D1-14: the common checks for Enroll and AddToWishlist.

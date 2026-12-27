@@ -11,6 +11,7 @@ namespace MiniELearning.Data
         public DbSet<Lesson> Lessons { get; set; }
         public DbSet<LessonBlock> LessonBlocks {  get; set; }
         public DbSet<Enrollment> Enrollments { get; set; } // D1-16
+        public DbSet<Wishlist> Wishlists { get; set; } // D1-20
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -26,6 +27,19 @@ namespace MiniELearning.Data
                 .HasOne(e => e.Course)
                 .WithMany(c => c.Enrollments)
                 .HasForeignKey(e => e.CourseId);
+            // D1-20: composite primary key = unique index (student, course)
+            modelBuilder.Entity<Wishlist>()
+                .HasKey(w => new { w.UserId, w.CourseId });
+
+            modelBuilder.Entity<Wishlist>()
+                .HasOne(w => w.User)
+                .WithMany(u => u.Wishlists)
+                .HasForeignKey(w => w.UserId);
+
+            modelBuilder.Entity<Wishlist>()
+                .HasOne(w => w.Course)
+                .WithMany(c => c.Wishlists)
+                .HasForeignKey(w => w.CourseId);
         }
     }
 }
