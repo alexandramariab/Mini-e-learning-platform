@@ -145,7 +145,7 @@ public class LessonsController : Controller
         {
             return NotFound();
         }
-        var canManage = await _courseAccess.CanManageCourseAsync(course.Id, User);
+        var canManage = await _courseAccess.CanManageLessonAsync(id, User);
         if (!canManage)
         {
             return Forbid();
@@ -175,7 +175,7 @@ public class LessonsController : Controller
         {
             return NotFound();
         }
-        var canManage = await _courseAccess.CanManageCourseAsync(course.Id, User);
+        var canManage = await _courseAccess.CanManageLessonAsync(id, User);
         if (!canManage)
         {
             return Forbid();
@@ -230,7 +230,7 @@ public class LessonsController : Controller
         {
             return NotFound();
         }
-        var canManage = await _courseAccess.CanManageCourseAsync(course.Id, User);
+        var canManage = await _courseAccess.CanManageLessonAsync(id, User);
         if (!canManage)
         {
             return Forbid();
