@@ -1,0 +1,210 @@
+/* Variabile locale pentru linii fine si accente coerente */
+.lesson-workspace {
+    --lesson-border: rgba(15, 23, 42, 0.08);
+    --lesson-border-strong: rgba(15, 23, 42, 0.14);
+    --lesson-accent: #0d6efd;
+    --lesson-surface-muted: #f8fafc;
+    padding-top: 44px;
+}
+
+/* Bara de progres fixa sus, opaca, cu padding mai gros */
+.lesson-progress-fixed {
+    position: fixed;
+    top: var(--progress-top, 0px);
+    left: 0;
+    right: 0;
+    z-index: 1020;
+    background-color: #ffffff !important;
+    backdrop-filter: none !important;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--lesson-border);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+    .lesson-progress-fixed .progress {
+        height: 8px;
+        border-radius: 999px;
+        background-color: #e9ecef;
+    }
+
+/* Meniu lateral stanga pliabil */
+.lesson-sidebar {
+    width: 272px;
+    min-width: 272px;
+    background-color: #ffffff;
+    border-right: 1px solid var(--lesson-border) !important;
+    transition: margin-left 0.25s ease, opacity 0.2s ease;
+}
+
+.lesson-sidebar-inner {
+    position: sticky;
+    top: 44px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding: 24px 16px 20px 20px !important;
+}
+
+.lesson-workspace.sidebar-collapsed .lesson-sidebar {
+    margin-left: -272px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Buton vertical gros in stanga pentru redeschiderea meniului cand este pliat */
+.sidebar-reopen-btn {
+    position: fixed;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1030;
+    width: 36px;
+    height: 88px;
+    padding: 0 !important;
+    border: 1px solid var(--lesson-border-strong) !important;
+    border-radius: 12px !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+    .sidebar-reopen-btn:hover {
+        transform: translateY(-50%) translateX(2px);
+        background-color: var(--lesson-surface-muted) !important;
+        border-color: rgba(13, 110, 253, 0.35) !important;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12) !important;
+    }
+
+/* Zona principala si shift-ul cand meniul lateral este deschis */
+.lesson-main-stage {
+    transition: padding-left 0.25s ease, transform 0.25s ease;
+}
+
+.lesson-workspace:not(.sidebar-collapsed) .lesson-content-container {
+    margin-left: clamp(0px, 4vw, 56px);
+    transition: margin-left 0.25s ease;
+}
+
+/* Butoane navigare Previous / Next din afara cardului */
+.prev-next-btn {
+    border: 1px solid var(--lesson-border-strong) !important;
+    background-color: #ffffff !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+    .prev-next-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+        border-color: rgba(13, 110, 253, 0.4) !important;
+    }
+
+/* Cardul principal al lectiei si delimitari interne elegante */
+.lesson-main-card {
+    border: 1px solid var(--lesson-border) !important;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05) !important;
+}
+
+    .lesson-main-card .card-header {
+        border-bottom: 1px solid var(--lesson-border) !important;
+    }
+
+.lesson-top-accent {
+    height: 4px;
+    background: linear-gradient(90deg, #0d6efd 0%, #4f8cff 60%, #6ea8fe 100%);
+}
+
+/* Butoane actiuni si inserare blocuri */
+.back-pill,
+.inserter-btn,
+.action-icon-btn {
+    border-color: var(--lesson-border-strong) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+    .back-pill:hover,
+    .inserter-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+        border-color: rgba(13, 110, 253, 0.35) !important;
+    }
+
+.action-icon-btn {
+    width: 30px;
+    height: 30px;
+}
+
+    .action-icon-btn:not(:disabled):hover {
+        transform: translateY(-1px);
+    }
+
+/* Blocuri editor */
+.order-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    border: 1px solid var(--lesson-border);
+    background-color: #e9ecef;
+    color: #495057;
+}
+
+.lesson-editor-block {
+    border: 1px solid var(--lesson-border-strong) !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+    .lesson-editor-block:hover {
+        border-color: rgba(13, 110, 253, 0.35) !important;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+/* Media (imagini) */
+.lesson-image-frame {
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 16 / 9;
+    background-color: #f8f9fa;
+    border: 1px solid var(--lesson-border);
+}
+
+.lesson-image-uniform {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+@media (max-width: 576px) {
+    .lesson-image-frame {
+        aspect-ratio: 4 / 3;
+    }
+
+    .lesson-sidebar-inner {
+        padding: 16px 14px 16px 16px !important;
+    }
+}
+
+/* Tipografie si text document */
+.lesson-title,
+.lesson-text-content,
+.lesson-text-content * {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.lesson-doc-text {
+    font-size: 1.05rem;
+    line-height: 1.75;
+    color: #1e293b;
+}
+
+    .lesson-doc-text p {
+        margin-bottom: 0.9rem;
+    }
+
+        .lesson-doc-text p:last-child,
+        .lesson-doc-block:last-child .lesson-doc-text p:last-child {
+            margin-bottom: 0;
+        }

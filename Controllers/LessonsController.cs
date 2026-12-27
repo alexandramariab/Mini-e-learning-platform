@@ -31,6 +31,9 @@ public class LessonsController : Controller
         _courseAccess = courseAccess;
     }
 
+    //trimitem lista de lectii din acelasi curs catre View, pt meniul lateral
+    public record LessonNavItem(int Id, string Title, int OrdNum);
+
     [Authorize(Roles =("Student,Instructor,Admin"))]
     public async Task<IActionResult> Show(int id)
     {
@@ -46,6 +49,15 @@ public class LessonsController : Controller
         {
             return NotFound();
         }
+        var courseLessons = await db.Lessons
+                                .AsNoTracking()
+                                .Where(l => l.CourseId == lesson.CourseId.Value)
+                                .OrderBy(l => l.OrdNum)
+                                .ThenBy(l => l.Id)
+                                .Select(l => new LessonNavItem(l.Id, l.Title, l.OrdNum))
+                                .ToListAsync();
+
+        ViewBag.CourseLessons = courseLessons;
         ViewBag.CanManageLesson = await _courseAccess.CanManageLessonAsync(id, User);
         return View(lesson);
     }
