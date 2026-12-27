@@ -114,7 +114,7 @@ public static class SeedData
         {
             Title = "C# for Beginners",
             Description = "Learn the basics of C#: variables, conditions, loops, collections, and your first classes, step by step.",
-            ImagePath = DefaultImage,//"/images/courses/csharp-course.jpg",
+            ImagePath = "/images/courses/csharp-course.png",
             MaxEnrollments = 30,
             Level = Level.Beginner,
             Status = Status.Approved,
@@ -126,7 +126,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>A variable stores a value that the program can use and change. In C# every variable has a type, for example <strong>int</strong> for whole numbers, <strong>double</strong> for decimals, and <strong>string</strong> for text.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage, //"/images/lessons/csharp-types.png",
+                imagePath: "/images/lessons/csharp-types.png",
                 textContent: "<p>Overview of common C# value and reference types.</p>")),
 
         NewLesson(2, "Conditions and loops",
@@ -140,7 +140,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>Arrays have a fixed size, whereas <strong>List&lt;T&gt;</strong> grows dynamically. LINQ methods like <strong>Where</strong> and <strong>Select</strong> make querying collections readable.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage,//"/images/lessons/csharp-collections.png",
+                imagePath: "/images/lessons/csharp-collections.png",
                 textContent: "<p>Comparing fixed arrays and dynamic List&lt;T&gt; collections in memory.</p>")),
 
         NewLesson(4, "Methods, parameters, and return values",
@@ -154,7 +154,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>A class groups state (properties) and behavior (methods). Encapsulation protects internal invariants by exposing clean public members.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage, //"/images/lessons/csharp-oop.png",
+                imagePath: "/images/lessons/csharp-oop.png",
                 textContent: "<p>Class blueprint versus concrete object instances.</p>"))
     }
         };
@@ -163,7 +163,7 @@ public static class SeedData
         {
             Title = "ASP.NET Core & Web Basics",
             Description = "Understand HTTP requests, routing, controllers, Razor views, and clean separation of concerns in web apps.",
-            ImagePath = DefaultImage, //"/images/courses/dotnet-web-course.jpg",
+            ImagePath = "/images/courses/dotnet-web-course.jpg",
             MaxEnrollments = 25,
             Level = Level.Intermediate,
             Status = Status.Approved,
@@ -175,7 +175,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>Browsers send HTTP requests (GET, POST) with headers and optional bodies, and servers respond with status codes (200, 400, 404, 500) and payloads.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage, //"/images/lessons/http-cycle.png",
+                imagePath: "/images/lessons/http-cycle.jpeg",
                 textContent: "<p>Request-response lifecycle between client and server.</p>")),
 
         NewLesson(2, "Routing and controller actions",
@@ -195,7 +195,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>Validate user input on the server and use Post-Redirect-Get so refreshing after a form submission does not duplicate actions.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage, //"/images/lessons/prg-flow.png",
+                imagePath: "/images/lessons/prg-flow.png",
                 textContent: "<p>Post-Redirect-Get flow preventing duplicate form submissions.</p>")),
 
         NewLesson(5, "Error handling and clean architecture",
@@ -211,7 +211,7 @@ public static class SeedData
         {
             Title = "UI Design Fundamentals",
             Description = "Discover the basic rules of a clear interface: layout, colors, typography, hierarchy, and spacing.",
-            ImagePath = DefaultImage, //"/images/courses/ui-course.jpg",
+            ImagePath = "/images/courses/ui-course.jpg",
             MaxEnrollments = 25,
             Level = Level.Beginner,
             Status = Status.Approved,
@@ -223,7 +223,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>A good layout guides the eye. Align the elements on a grid and keep related things close together.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage, //"/images/lessons/ui-layout.png",
+                imagePath: "/images/lessons/ui-layout.png",
                 textContent: "<p>Grid alignment and grouping related UI elements.</p>")),
 
         NewLesson(2, "Colors and contrast",
@@ -237,7 +237,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>Choose one or two fonts, clear sizes for titles and text, and enough white space between sections.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage,//"/images/lessons/ui-typography.png",
+                imagePath: "/images/lessons/ui-typography.png",
                 textContent: "<p>Type scale, line height, and comfortable spacing.</p>")),
 
         NewLesson(4, "Visual hierarchy and calls to action",
@@ -250,7 +250,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>Design for mobile and desktop viewports, keep interactive targets easy to tap, and ensure keyboard focus states remain visible.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage,//"/images/lessons/ui-responsive.png",
+                imagePath: "/images/lessons/ui-responsive.jpeg",
                 textContent: "<p>Adapting cards and navigation across desktop and mobile screens.</p>"))
     }
         };
@@ -259,7 +259,7 @@ public static class SeedData
         {
             Title = "UX Flows & Usability Basics",
             Description = "Structure user journeys, wireframes, navigation clarity, and practical usability checks for everyday products.",
-            ImagePath = DefaultImage, //"/images/courses/ux-course.jpg",
+            ImagePath = "/images/courses/ux-course.jpg",
             MaxEnrollments = 20,
             Level = Level.Beginner,
             Status = Status.Approved,
@@ -271,7 +271,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>Start every screen from a concrete user goal—such as finding a lesson or submitting a form—and remove unnecessary friction.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage,//"/images/lessons/ux-user-flow.png",
+                imagePath: "/images/lessons/ux-user-flow.png",
                 textContent: "<p>Step-by-step user flow from entry point to completion.</p>")),
 
         NewLesson(2, "Low-fidelity wireframes before styling",
@@ -291,7 +291,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>Confirm completed actions clearly, explain what went wrong in plain language, and guide users on how to fix errors.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage,//"/images/lessons/ux-feedback.png",
+                imagePath: "/images/lessons/ux-feedback.jpg",
                 textContent: "<p>Clear confirmation, empty, and error state patterns.</p>")),
 
         NewLesson(5, "Running quick usability tests",
@@ -306,7 +306,7 @@ public static class SeedData
         {
             Title = "Digital Marketing & SEO Foundations",
             Description = "Learn how search visibility, content structure, landing pages, and basic campaign metrics fit together.",
-            ImagePath = DefaultImage,//"/images/courses/marketing-course.jpg",
+            ImagePath = "/images/courses/marketing-course.jpg",
             MaxEnrollments = 35,
             Level = Level.Beginner,
             Status = Status.Approved,
@@ -325,7 +325,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>Match each page to what a reader actually wants—quick definitions, step-by-step guides, or comparisons—instead of stuffing keywords.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage,//"/images/lessons/seo-intent.png",
+                imagePath: "/images/lessons/seo-intent.png",
                 textContent: "<p>Aligning content format with user search intent.</p>")),
 
         NewLesson(3, "On-page structure, headings, and internal links",
@@ -338,7 +338,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>A focused landing page states who the offer is for, what outcome to expect, and what action to take next without distractions.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage,//"/images/lessons/landing-structure.png",
+                imagePath: "/images/lessons/landing-structure.png",
                 textContent: "<p>Key sections of a clear, high-clarity landing page.</p>")),
 
         NewLesson(5, "Tracking conversions and iterating",
@@ -354,7 +354,7 @@ public static class SeedData
         {
             Title = "Relational Databases & SQL Basics",
             Description = "Design normalized tables, write clean SELECT/JOIN queries, and understand indexes and transactions.",
-            ImagePath = DefaultImage,//"/images/courses/sql-course.jpg",
+            ImagePath = "/images/courses/sql-course.jpg",
             MaxEnrollments = 30,
             Level = Level.Beginner,
             Status = Status.Approved,
@@ -366,7 +366,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p>Relational databases organize data into tables connected by primary and foreign keys—such as courses having many lessons.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage,//"/images/lessons/sql-erd.png",
+                imagePath: "/images/lessons/sql-erd.jpeg",
                 textContent: "<p>Entity-relationship diagram for courses, lessons, and blocks.</p>")),
 
         NewLesson(2, "Filtering, sorting, and aggregations with SQL",
@@ -380,7 +380,7 @@ public static class SeedData
             NewBlock(LessonBlockType.Text,
                 "<p><strong>INNER JOIN</strong> returns matching rows across tables, while <strong>LEFT JOIN</strong> keeps rows from the left table even when no match exists.</p>"),
             NewBlock(LessonBlockType.Image,
-                imagePath: DefaultImage,//"/images/lessons/sql-joins.png",
+                imagePath: "/images/lessons/sql-joins.png",
                 textContent: "<p>Visual comparison of INNER JOIN and LEFT JOIN behavior.</p>")),
 
         NewLesson(4, "Indexes and query performance",
