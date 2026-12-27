@@ -6,7 +6,7 @@ using System.Security.Claims;
 
 namespace MiniELearning.Services;
 // D2-13
-//serviciu handler pt a determina proprietarul obiectului
+//serviciu handler pt a determina proprietarul obiectului sau drepturile de vizionare a resurselor
 public interface ICourseAccessService
 {
     Task<bool> IsCourseOwnerAsync(int courseId, string? userId);
@@ -17,6 +17,8 @@ public interface ICourseAccessService
     Task<bool> CanManageLessonAsync(int lessonId, ClaimsPrincipal user);
     Task<bool> CanManageBlockAsync(int blockId, ClaimsPrincipal user);
     Task<bool> CanViewCourseAsync(int courseId, ClaimsPrincipal user);
+        //ascunde cursurile pending si rejected
+        //TODO: ascunde cursurile pt: studentii not enrolled sau neautentificati si instructorii straini
 }
 
 public class CourseAccessService : ICourseAccessService

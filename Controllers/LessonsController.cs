@@ -41,13 +41,13 @@ public class LessonsController : Controller
                                     .Include(l => l.Course)
                                     .Include(l => l.Blocks.OrderBy(b => b.Order))
                                     .FirstOrDefaultAsync(l => l.Id == id);
-        if (lesson == null)
+        if (lesson == null || !lesson.CourseId.HasValue)
         {
             return NotFound();
         }
-        if (!lesson.CourseId.HasValue || !await _courseAccess.CanViewCourseAsync(lesson.CourseId.Value, User))
+        if (!await _courseAccess.CanViewCourseAsync(lesson.CourseId.Value, User))
         {
-            return NotFound();
+            return Forbid();
         }
         var courseLessons = await db.Lessons
                                 .AsNoTracking()
