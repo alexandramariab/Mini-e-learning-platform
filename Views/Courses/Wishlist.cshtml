@@ -1,0 +1,26 @@
+﻿@model IEnumerable<MiniELearning.Models.Course>
+
+@{
+    ViewData["Title"] = "My wishlist";
+}
+
+<h2 class="text-center">My wishlist</h2>
+<br />
+
+@if (Model.Any())
+{
+    @foreach (var c in Model)
+    {
+        <div class="card mb-3">
+            <partial name="_CoursePeek" model="c" />
+        </div>
+        <br />
+    }
+}
+else
+{
+    <div class="text-center">
+        <p class="text-muted">Your wishlist is empty.</p>
+        <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Browse courses</a>
+    </div>
+}
