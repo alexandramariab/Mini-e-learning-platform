@@ -73,7 +73,7 @@ public class CourseAccessService : ICourseAccessService
         }
 
         // Pending sau Rejected: vizibil doar pentru Admin
-        return user.Identity?.IsAuthenticated == true && user.IsInRole("Admin");
+        return await CanManageCourseAsync(courseId, user);
     }
 
     public async Task<bool> CanManageCourseAsync(int courseId, ClaimsPrincipal user)
