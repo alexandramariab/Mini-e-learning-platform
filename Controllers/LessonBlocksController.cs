@@ -175,8 +175,7 @@ public class LessonBlocksController : Controller
         db.LessonBlocks.Add(block);
         await db.SaveChangesAsync();
 
-        TempData["message"] = "Block added successfully.";
-        TempData["messageType"] = "alert-success";
+        TempData["SuccessMessage"] = "Block added successfully.";
 
         return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
     }

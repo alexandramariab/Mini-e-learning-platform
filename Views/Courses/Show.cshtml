@@ -6,10 +6,6 @@
     ViewBag.Title = "Courses";
     bool canManage = ViewBag.CanManageCourse as bool? ?? false;
 }
-@if (ViewBag.Message != null)
-{
-    <h2 class="alert alert-success p-3 rounded-3 text-center mb-5">@ViewBag.Message</h2>
-}
 
 <div class="container my-5" style="max-width: 1200px; font-family: 'Inter', system-ui, -apple-system, sans-serif;">
 
