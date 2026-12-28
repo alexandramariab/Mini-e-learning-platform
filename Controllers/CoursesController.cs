@@ -66,38 +66,39 @@ public class CoursesController : Controller
     public async Task<IActionResult> Show(int id)
     {
         var userId = _userManager.GetUserId(User); // D1-20, null for visitors
-        Course? c = await db.Courses
-                            .Include(e => e.Category)
-                            .Include(u => u.User) //instructorul care a creat cursul
-                            .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
-                                .ThenInclude(l => l.Blocks)
-                            .Include(c => c.Enrollments) // D1-16
-                            .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
-                            .AsSplitQuery() // separate queries for lessons and enrollments
-                            .FirstOrDefaultAsync(c => c.Id==id);
-        if (c is null)
-        {
-            return NotFound();
-        }
+
         if (!await _courseAccess.CanViewCourseAsync(id, User))
         {
             return NotFound();
         }
 
-        // D1-14: a course that is not approved is visible only for its owner and for the admin
-        bool canManage = User.IsInRole("Admin") ||
-                         (c.UserId != null && c.UserId == _userManager.GetUserId(User));
-        if (c.Status != Status.Approved && !canManage)
+        Course? c = await db.Courses
+                                .Include(e => e.Category)
+                                .Include(u => u.User) // instructorul care a creat cursul
+                                .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
+                                    .ThenInclude(l => l.Blocks)
+                                .Include(c => c.Enrollments) // D1-16
+                                .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
+                                .AsSplitQuery() // separate queries for lessons and enrollments
+                                .FirstOrDefaultAsync(c => c.Id == id);
+
+        if (c is null)
         {
             return NotFound();
         }
-        ViewBag.CanManage = canManage;
+
+        //serviciul dedicat
+        ViewBag.CanManageCourse = await _courseAccess.CanManageCourseAsync(id, User);
+            //poate modifica doar cine are acces 
+
+        ViewBag.CanViewCourse = await _courseAccess.CanViewCourseContentAsync(id, User);
+        //pot vedea tot doar studentii enrolled 
 
         if (TempData.ContainsKey("message"))
         {
             ViewBag.Message = TempData["message"];
         }
-        ViewBag.CanManageCourse = await _courseAccess.CanManageCourseAsync(id, User);
+
         return View(c);
     }
 

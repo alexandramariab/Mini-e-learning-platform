@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Identity.Client.NativeInterop;
 using MiniELearning.Data;
 using MiniELearning.Models;
 using MiniELearning.Services;
@@ -46,7 +45,7 @@ public class LessonsController : Controller
         {
             return NotFound();
         }
-        if (!await _courseAccess.CanViewCourseAsync(lesson.CourseId.Value, User))
+        if (!await _courseAccess.CanViewLessonAsync(id, User))
         {
             return Forbid();
         }
