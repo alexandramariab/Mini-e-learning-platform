@@ -571,4 +571,5 @@ public class LessonBlocksController : Controller
 
         return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
     }
+
 }
