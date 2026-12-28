@@ -282,6 +282,11 @@ namespace MiniELearning.Data.Migrations
                     b.Property<int>("MaxEnrollments")
                         .HasColumnType("int");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -300,6 +305,24 @@ namespace MiniELearning.Data.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Courses");
+                });
+
+            modelBuilder.Entity("MiniELearning.Models.Enrollment", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EnrollmentDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "CourseId");
+
+                    b.HasIndex("CourseId");
+
+                    b.ToTable("Enrollments");
                 });
 
             modelBuilder.Entity("MiniELearning.Models.Lesson", b =>
@@ -360,6 +383,24 @@ namespace MiniELearning.Data.Migrations
                     b.HasIndex("LessonId");
 
                     b.ToTable("LessonBlocks");
+                });
+
+            modelBuilder.Entity("MiniELearning.Models.Wishlist", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("AddedDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "CourseId");
+
+                    b.HasIndex("CourseId");
+
+                    b.ToTable("Wishlists");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -430,6 +471,25 @@ namespace MiniELearning.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MiniELearning.Models.Enrollment", b =>
+                {
+                    b.HasOne("MiniELearning.Models.Course", "Course")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MiniELearning.Models.ApplicationUser", "User")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("MiniELearning.Models.Lesson", b =>
                 {
                     b.HasOne("MiniELearning.Models.Course", "Course")
@@ -452,9 +512,32 @@ namespace MiniELearning.Data.Migrations
                     b.Navigation("Lesson");
                 });
 
+            modelBuilder.Entity("MiniELearning.Models.Wishlist", b =>
+                {
+                    b.HasOne("MiniELearning.Models.Course", "Course")
+                        .WithMany("Wishlists")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MiniELearning.Models.ApplicationUser", "User")
+                        .WithMany("Wishlists")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("MiniELearning.Models.ApplicationUser", b =>
                 {
                     b.Navigation("Courses");
+
+                    b.Navigation("Enrollments");
+
+                    b.Navigation("Wishlists");
                 });
 
             modelBuilder.Entity("MiniELearning.Models.Category", b =>
@@ -464,7 +547,11 @@ namespace MiniELearning.Data.Migrations
 
             modelBuilder.Entity("MiniELearning.Models.Course", b =>
                 {
+                    b.Navigation("Enrollments");
+
                     b.Navigation("Lessons");
+
+                    b.Navigation("Wishlists");
                 });
 
             modelBuilder.Entity("MiniELearning.Models.Lesson", b =>

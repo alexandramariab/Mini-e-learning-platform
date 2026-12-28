@@ -41,6 +41,7 @@ public class CoursesController : Controller
 
         var query = db.Courses.Include(c => c.Category)
                               .Include(u => u.User) //instructorul care a creat cursul
+                              .Include(c => c.Enrollments) // D1-16
                               .OrderBy(c => c.Title);
 
         var totalCount = await query.CountAsync();
@@ -64,11 +65,15 @@ public class CoursesController : Controller
     [AllowAnonymous] // D1-14: visitors can see the approved courses
     public async Task<IActionResult> Show(int id)
     {
+        var userId = _userManager.GetUserId(User); // D1-20, null for visitors
         Course? c = await db.Courses
                             .Include(e => e.Category)
                             .Include(u => u.User) //instructorul care a creat cursul
                             .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
                                 .ThenInclude(l => l.Blocks)
+                            .Include(c => c.Enrollments) // D1-16
+                            .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
+                            .AsSplitQuery() // separate queries for lessons and enrollments
                             .FirstOrDefaultAsync(c => c.Id==id);
         if (c is null)
         {
@@ -96,26 +101,183 @@ public class CoursesController : Controller
         return View(c);
     }
 
-    // D1-14: enroll in a course (the button is visible for visitors too)
+    // D1-16: enroll the student in a course
+    // D1-18: with concurrency control, so the last place cannot be taken twice
     [HttpPost]
-    [AllowAnonymous]
+    [AllowAnonymous] // visitors are sent to Login by CheckStudentActionAsync
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Enroll(int id)
     {
-        return await StudentActionAsync(id);
+        var refused = await CheckStudentActionAsync(id);
+        if (refused != null)
+        {
+            return refused;
+        }
+
+        var userId = _userManager.GetUserId(User)!;
+        const int maxAttempts = 10;
+
+        for (int attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            // read the course again at every attempt, to see the real number of places
+            var course = await db.Courses
+                                 .Include(c => c.Enrollments)
+                                 .FirstOrDefaultAsync(c => c.Id == id && c.Status == Status.Approved);
+            if (course == null)
+            {
+                return NotFound();
+            }
+
+            if (course.Enrollments.Any(e => e.UserId == userId))
+            {
+                TempData["InfoMessage"] = "You are already enrolled in this course.";
+                return RedirectToAction("Show", new { id });
+            }
+
+            if (course.AvailableSeats == 0)
+            {
+                TempData["ErrorMessage"] = "There are no more seats available for this course."; // D1-19
+                return RedirectToAction("Show", new { id });
+            }
+
+            db.Enrollments.Add(new Enrollment
+            {
+                UserId = userId,
+                CourseId = id,
+                EnrollmentDate = DateTime.Now
+            });
+
+            db.Entry(course).Property(c => c.MaxEnrollments).IsModified = true;
+            // D1-20: an enrolled course leaves the wishlist, in the same transaction
+            var wishlistItem = await db.Wishlists.FindAsync(userId, id);
+            if (wishlistItem != null)
+            {
+                db.Wishlists.Remove(wishlistItem);
+            }
+
+            try
+            {
+                await db.SaveChangesAsync();
+                TempData["SuccessMessage"] = $"You are now enrolled in \"{course.Title}\".";
+                return RedirectToAction("Show", new { id });
+            }
+            catch (DbUpdateException) 
+            {
+                db.ChangeTracker.Clear();
+                await Task.Delay(Random.Shared.Next(10, 100)); 
+            }
+        }
+
+        TempData["ErrorMessage"] = "Too many students are enrolling right now. Please try again.";
+        return RedirectToAction("Show", new { id });
     }
 
-    // D1-14: add a course to the wishlist (the button is visible for visitors too)
-    [HttpPost]
-    [AllowAnonymous]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddToWishlist(int id)
+    // D1-20: the wishlist of the logged in student
+    [HttpGet]
+    [Authorize(Roles = "Student")]
+    public async Task<IActionResult> Wishlist()
     {
-        return await StudentActionAsync(id);
+        var userId = _userManager.GetUserId(User);
+
+        var courses = await db.Courses
+                              .Include(c => c.Category)
+                              .Include(c => c.User)
+                              .Include(c => c.Enrollments)
+                              .Include(c => c.Wishlists.Where(w => w.UserId == userId))
+                              .Where(c => c.Status == Status.Approved
+                                       && c.Wishlists.Any(w => w.UserId == userId))
+                              .OrderBy(c => c.Title)
+                              .ToListAsync();
+
+        return View(courses);
     }
 
-    // D1-14: the common checks for Enroll and AddToWishlist. Nothing is saved in the database.
-    private async Task<IActionResult> StudentActionAsync(int id)
+    // D1-20: add a course to the wishlist (the button is visible for visitors too)
+    [HttpPost]
+    [AllowAnonymous] // visitors are sent to Login by CheckStudentActionAsync
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddToWishlist(int id, string? returnUrl)
+    {
+        var refused = await CheckStudentActionAsync(id);
+        if (refused != null)
+        {
+            return refused;
+        }
+
+        var userId = _userManager.GetUserId(User)!;
+
+        if (await db.Enrollments.AnyAsync(e => e.UserId == userId && e.CourseId == id))
+        {
+            TempData["ErrorMessage"] = "You are already enrolled in this course, so it cannot be added to your wishlist.";
+            return BackTo(returnUrl, id);
+        }
+
+        if (await db.Wishlists.AnyAsync(w => w.UserId == userId && w.CourseId == id))
+        {
+            TempData["InfoMessage"] = "This course is already in your wishlist.";
+            return BackTo(returnUrl, id);
+        }
+
+        db.Wishlists.Add(new Wishlist
+        {
+            UserId = userId,
+            CourseId = id,
+            AddedDate = DateTime.Now
+        });
+
+        try
+        {
+            await db.SaveChangesAsync();
+            TempData["SuccessMessage"] = "The course was added to your wishlist.";
+        }
+        catch (DbUpdateException)
+        {
+            // double click: the other request has already saved it
+            TempData["InfoMessage"] = "This course is already in your wishlist.";
+        }
+
+        return BackTo(returnUrl, id);
+    }
+
+    // D1-20: remove a course from the wishlist of the logged in student
+    [HttpPost]
+    [Authorize(Roles = "Student")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveFromWishlist(int id, string? returnUrl)
+    {
+        var userId = _userManager.GetUserId(User)!;
+
+        // the student is part of the key, so nobody can remove from another wishlist
+        var deleted = await db.Wishlists
+                              .Where(w => w.UserId == userId && w.CourseId == id)
+                              .ExecuteDeleteAsync();
+
+        if (deleted > 0)
+        {
+            TempData["SuccessMessage"] = "The course was removed from your wishlist.";
+        }
+        else
+        {
+            TempData["InfoMessage"] = "This course is not in your wishlist.";
+        }
+
+        return BackTo(returnUrl, id);
+    }
+
+    // D1-20: back to the page where the button was clicked (only pages from our site)
+    private IActionResult BackTo(string? returnUrl, int courseId)
+    {
+        if (Url.IsLocalUrl(returnUrl))
+        {
+            return LocalRedirect(returnUrl);
+        }
+
+        return RedirectToAction("Show", new { id = courseId });
+    }
+
+    // D1-14: the common checks for Enroll and AddToWishlist.
+    // Returns null when the user is a student and the course is approved.
+    private async Task<IActionResult?> CheckStudentActionAsync(int id)
     {
         bool courseExists = await db.Courses.AnyAsync(c => c.Id == id && c.Status == Status.Approved);
         if (!courseExists)
@@ -138,10 +300,8 @@ public class CoursesController : Controller
             return Forbid();
         }
 
-        TempData["InfoMessage"] = "This feature will be available soon.";
-        return RedirectToAction("Show", new { id });
+        return null;
     }
-
 
     [HttpGet]
     [Authorize(Roles = "Instructor,Admin")]
@@ -263,6 +423,7 @@ public class CoursesController : Controller
     {
         Course? c = await db.Courses
                             .Include(e => e.Category)
+                            .Include(e => e.Enrollments) // D1-18
                             .FirstOrDefaultAsync(e => e.Id == id);
         if (c is null)
         {
@@ -275,7 +436,12 @@ public class CoursesController : Controller
         {
             return Forbid();
         }
-
+        // D1-18: not fewer places than the students already enrolled
+        if (requestCourse.MaxEnrollments < c.CurrentEnrollments)
+        {
+            ModelState.AddModelError("MaxEnrollments",
+                $"The maximum cannot be lower than the number of students already enrolled ({c.CurrentEnrollments}).");
+        }
         // D1-07: wrong data duce la the form again
         if (!ModelState.IsValid)
         {
@@ -325,6 +491,13 @@ public class CoursesController : Controller
             await db.SaveChangesAsync();
             TempData["SuccessMessage"] = "The course was saved and is waiting for approval again.";
             return RedirectToAction("Show", new { id = c.Id });
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // D1-18: a student enrolled exactly while the course was being saved
+            ModelState.AddModelError("", "The course was changed in the meantime. Please open it again and repeat the edit.");
+            c.CategoryList = await GetAllCategories();
+            return View(c);
         }
         catch (Exception e)
         {

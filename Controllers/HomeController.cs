@@ -31,10 +31,12 @@ public class HomeController : Controller
     {
         const int pageSize = 1;
         if (page < 1) page = 1;
-
+        var userId = _userManager.GetUserId(User); // D1-20, null for visitors
         IQueryable<Course> query = db.Courses
                                 .Include(c => c.Category)
                                 .Include(u => u.User)
+                                .Include(c => c.Enrollments) // D1-16
+                                .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
                                 .Where(c => c.Status == Status.Approved);
 
         // filtrare dupa categoriue

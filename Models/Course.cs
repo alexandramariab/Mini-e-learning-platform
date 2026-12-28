@@ -35,7 +35,16 @@ namespace MiniELearning.Models
 
 
         [NotMapped] //nu vrem sa stocam informatia asta in tabel
-        public int CurrentEnrollments { get; set; }
+        public int CurrentEnrollments => Enrollments.Count; // D1-16: needs Include(c => c.Enrollments)
+
+         // D1-18: how many places are left, never below 0
+        [NotMapped]
+        public int AvailableSeats => Math.Max(0, (MaxEnrollments ?? 0) - CurrentEnrollments);
+
+
+        // D1-18: concurrency token, SQL Server changes it at every UPDATE of the course
+        [Timestamp]
+        public byte[]? RowVersion { get; set; }
 
 
         [Required(ErrorMessage = "Please select the level of the course.")]
@@ -71,5 +80,9 @@ namespace MiniELearning.Models
 
         //lista de lectii corespunzatoare
         public ICollection<Lesson> Lessons { get; set; } = new List<Lesson>();
+        // D1-16: the students enrolled in this course
+        public virtual ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
+        // D1-20: the students who saved this course in their wishlist
+        public virtual ICollection<Wishlist> Wishlists { get; set; } = new List<Wishlist>();
     }
 }

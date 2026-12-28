@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Identity.Client.NativeInterop;
 using MiniELearning.Data;
 using MiniELearning.Models;
 using MiniELearning.Services;
@@ -144,6 +145,11 @@ public class LessonsController : Controller
         {
             return NotFound();
         }
+        var canManage = await _courseAccess.CanManageLessonAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
+        }
 
         var course = await db.Courses.FirstOrDefaultAsync(c => c.Id == lesson.CourseId);
         ViewBag.CourseTitle = course?.Title ?? "Course";
@@ -168,6 +174,11 @@ public class LessonsController : Controller
         if (lesson == null)
         {
             return NotFound();
+        }
+        var canManage = await _courseAccess.CanManageLessonAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         input.CourseId ??= lesson.CourseId;
@@ -218,6 +229,11 @@ public class LessonsController : Controller
         if (lesson == null)
         {
             return NotFound();
+        }
+        var canManage = await _courseAccess.CanManageLessonAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         int? courseId = lesson.CourseId;
