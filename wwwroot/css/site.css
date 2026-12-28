@@ -11,6 +11,14 @@ html {
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
   box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
+header .navbar {
+    position: relative;
+    z-index: 1030;
+}
+
+header .dropdown-menu {
+    z-index: 1060;
+}
 
 html {
   position: relative;

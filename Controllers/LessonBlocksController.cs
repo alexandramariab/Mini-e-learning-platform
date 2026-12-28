@@ -1,33 +1,54 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniELearning.Data;
 using MiniELearning.Models;
-using System.ComponentModel.DataAnnotations;
+using MiniELearning.Services;
 using System.Net;
-using Microsoft.AspNetCore.Authorization;
 using System.Text.RegularExpressions;
+
 namespace MiniELearning.Controllers;
 
-//primeste un LessonId si gestioneaza ordonarea, adaugarea si stergerea blocurilor
+// Primește un LessonId și gestionează adăugarea, editarea, ordonarea și ștergerea blocurilor
 [Authorize] // D1-14: visitors are sent to Login
 public class LessonBlocksController : Controller
 {
+    private const long MaxVideoBytes = 100L * 1024 * 1024;
     private readonly ApplicationDbContext db;
     private readonly IWebHostEnvironment _env;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly ICourseAccessService _courseAccess;
 
-    public LessonBlocksController(ApplicationDbContext context, IWebHostEnvironment env)
+    public LessonBlocksController(
+        ApplicationDbContext context,
+        IWebHostEnvironment env,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole> roleManager,
+        ICourseAccessService courseAccess)
     {
         db = context;
         _env = env;
+        _userManager = userManager;
+        _roleManager = roleManager;
+        _courseAccess = courseAccess;
     }
 
     [HttpGet]
+    [Authorize(Roles = "Admin,Instructor")]
     public async Task<IActionResult> AddBlock(int lessonId, LessonBlockType? type = null)
     {
         var lessonExists = await db.Lessons.AnyAsync(l => l.Id == lessonId);
         if (!lessonExists)
         {
             return NotFound();
+        }
+
+        var canManage = await _courseAccess.CanManageLessonAsync(lessonId, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         var model = new LessonBlock
@@ -39,49 +60,59 @@ public class LessonBlocksController : Controller
         return View(model);
     }
 
-
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Instructor")]
     public async Task<IActionResult> AddBlock(
-    LessonBlock input,
-    LessonBlockType blockType,
-    IFormFile? imageFile,
-    string? videoUrl)
+        int lessonId,
+        LessonBlockType? blockType,
+        string? textContent,
+        IFormFile? imageFile,
+        IFormFile? videoFile,
+        string? videoUrl)
     {
         ModelState.Remove(nameof(LessonBlock.Lesson));
 
         var lesson = await db.Lessons
             .Include(l => l.Blocks)
-            .FirstOrDefaultAsync(l => l.Id == input.LessonId);
+            .FirstOrDefaultAsync(l => l.Id == lessonId);
 
         if (lesson == null)
         {
             return NotFound();
         }
 
+        var canManage = await _courseAccess.CanManageLessonAsync(lessonId, User);
+        if (!canManage)
+        {
+            return Forbid();
+        }
+
+        var resolvedType = blockType ?? LessonBlockType.Text;
+
         var block = new LessonBlock
         {
-            LessonId = input.LessonId,
-            Type = blockType,
-            TextContent = input.TextContent
+            LessonId = lessonId,
+            Type = resolvedType,
+            TextContent = textContent
         };
 
-        switch (blockType)
+        switch (resolvedType)
         {
             case LessonBlockType.Text:
-                if (string.IsNullOrWhiteSpace(input.TextContent) || input.TextContent.Trim() == "<p><br></p>")
+                if (string.IsNullOrWhiteSpace(textContent) || textContent.Trim() == "<p><br></p>")
                 {
                     ModelState.AddModelError(nameof(LessonBlock.TextContent), "Please enter text in the editor before submitting.");
                     return View(block);
                 }
 
-                if (input.TextContent.Length > 5000)
+                if (textContent.Length > 5000)
                 {
                     ModelState.AddModelError(nameof(LessonBlock.TextContent), "Text content is too long, please consider splitting into multiple paragraphs.");
                     return View(block);
                 }
 
-                block.TextContent = input.TextContent.Trim();
+                block.TextContent = textContent.Trim();
                 break;
 
             case LessonBlockType.Image:
@@ -102,20 +133,36 @@ public class LessonBlocksController : Controller
                 break;
 
             case LessonBlockType.Video:
-                if (string.IsNullOrWhiteSpace(videoUrl))
+                if (videoFile != null && videoFile.Length > 0)
                 {
-                    ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid video URL.");
-                    return View(block);
-                }
+                    var videoError = ValidateVideoFile(videoFile);
+                    if (videoError != null)
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.MediaPath), videoError);
+                        return View(block);
+                    }
 
-                var youtubeId = ExtractYouTubeId(videoUrl);
-                if (string.IsNullOrWhiteSpace(youtubeId))
+                    block.MediaPath = await SaveVideoAsync(videoFile);
+                    block.EmbedURL = null;
+                }
+                else
                 {
-                    ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid YouTube URL.");
-                    return View(block);
-                }
+                    if (string.IsNullOrWhiteSpace(videoUrl))
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please select a video file (.mp4, .webm) or enter a valid YouTube URL.");
+                        return View(block);
+                    }
 
-                block.EmbedURL = youtubeId;
+                    var youtubeId = ExtractYouTubeId(videoUrl);
+                    if (string.IsNullOrWhiteSpace(youtubeId))
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid YouTube URL.");
+                        return View(block);
+                    }
+
+                    block.EmbedURL = youtubeId;
+                    block.MediaPath = null;
+                }
                 break;
 
             default:
@@ -128,14 +175,14 @@ public class LessonBlocksController : Controller
         db.LessonBlocks.Add(block);
         await db.SaveChangesAsync();
 
-        TempData["SuccessMessage"] = "Content block added successfully.";
+        TempData["SuccessMessage"] = "Block added successfully.";
+
         return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
     }
 
-
-
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Instructor")]
     public async Task<IActionResult> DeleteBlock(int id)
     {
         var block = await db.LessonBlocks.FindAsync(id);
@@ -144,21 +191,29 @@ public class LessonBlocksController : Controller
             return NotFound();
         }
 
+        var canManage = await _courseAccess.CanManageBlockAsync(block.Id, User);
+        if (!canManage)
+        {
+            return Forbid();
+        }
+
         int lessonId = block.LessonId;
 
         switch (block.Type)
         {
             case LessonBlockType.Image:
                 DeleteLocalImageIfSafe(block.MediaPath);
+                DeletePhysicalImageIfExists(block.MediaPath);
                 break;
 
             case LessonBlockType.Text:
-                break;
-
             case LessonBlockType.Video:
+                DeletePhysicalImageIfExists(block.MediaPath);
+                break;
+            default:
                 break;
         }
-        DeletePhysicalImageIfExists(block.MediaPath);
+
         db.LessonBlocks.Remove(block);
         await db.SaveChangesAsync();
 
@@ -168,7 +223,7 @@ public class LessonBlocksController : Controller
     private void DeleteLocalImageIfSafe(string? mediaPath)
     {
         const string defaultImagePath = "/images/espresso.jpg";
-        if (string.IsNullOrWhiteSpace(mediaPath)) return;
+        if (string.IsNullOrWhiteSpace(mediaPath) || string.IsNullOrWhiteSpace(_env.WebRootPath)) return;
 
         var normalizedDbPath = mediaPath.Trim().Replace('\\', '/');
         var normalizedDefaultPath = defaultImagePath.Trim().Replace('\\', '/');
@@ -227,6 +282,40 @@ public class LessonBlocksController : Controller
         return $"/images/{fileName}";
     }
 
+    private static string? ValidateVideoFile(IFormFile video, long maxBytes = MaxVideoBytes)
+    {
+        var allowedExtensions = new[] { ".mp4", ".webm" };
+        var fileExtension = Path.GetExtension(video.FileName).ToLowerInvariant();
+
+        if (!allowedExtensions.Contains(fileExtension))
+        {
+            return "The file should be a video (.mp4 or .webm).";
+        }
+
+        if (video.Length > maxBytes)
+        {
+            var maxMb = maxBytes / (1024 * 1024);
+            return $"The video file cannot exceed {maxMb} MB.";
+        }
+
+        return null;
+    }
+
+    private async Task<string> SaveVideoAsync(IFormFile video)
+    {
+        var folderPath = Path.Combine(_env.WebRootPath, "videos");
+        Directory.CreateDirectory(folderPath);
+
+        var fileExtension = Path.GetExtension(video.FileName).ToLowerInvariant();
+        var fileName = $"{Guid.NewGuid()}{fileExtension}";
+        var storagePath = Path.Combine(folderPath, fileName);
+
+        await using var fileStream = new FileStream(storagePath, FileMode.Create);
+        await video.CopyToAsync(fileStream);
+
+        return $"/videos/{fileName}";
+    }
+
     private static string? ExtractYouTubeId(string? url)
     {
         if (string.IsNullOrWhiteSpace(url)) return null;
@@ -273,12 +362,19 @@ public class LessonBlocksController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Instructor")]
     public async Task<IActionResult> MoveUp(int id)
     {
         var block = await db.LessonBlocks.FindAsync(id);
         if (block is null)
         {
             return NotFound();
+        }
+
+        var canManage = await _courseAccess.CanManageBlockAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         var previousBlock = await db.LessonBlocks
@@ -298,15 +394,21 @@ public class LessonBlocksController : Controller
         return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
     }
 
-
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Instructor")]
     public async Task<IActionResult> MoveDown(int id)
     {
         var block = await db.LessonBlocks.FindAsync(id);
         if (block is null)
         {
             return NotFound();
+        }
+
+        var canManage = await _courseAccess.CanManageBlockAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         var nextBlock = await db.LessonBlocks
@@ -326,8 +428,8 @@ public class LessonBlocksController : Controller
         return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
     }
 
-
     [HttpGet]
+    [Authorize(Roles = "Admin,Instructor")]
     public async Task<IActionResult> EditBlock(int id)
     {
         var block = await db.LessonBlocks.FirstOrDefaultAsync(b => b.Id == id);
@@ -336,9 +438,19 @@ public class LessonBlocksController : Controller
             return NotFound();
         }
 
+        var canManage = await _courseAccess.CanManageBlockAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
+        }
+
         if (block.Type == LessonBlockType.Text && !string.IsNullOrWhiteSpace(block.TextContent))
         {
             block.TextContent = StripHtmlTags(block.TextContent);
+        }
+        else if (block.Type == LessonBlockType.Video && !string.IsNullOrWhiteSpace(block.EmbedURL))
+        {
+            ViewBag.InitialVideoUrl = $"https://www.youtube.com/watch?v={block.EmbedURL}";
         }
 
         return View(block);
@@ -352,7 +464,12 @@ public class LessonBlocksController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EditBlock(int id, LessonBlock input, IFormFile? imageFile, string? videoUrl)
+    [Authorize(Roles = "Admin,Instructor")]
+    public async Task<IActionResult> EditBlock(int id, 
+                                                LessonBlock input, 
+                                                IFormFile? imageFile, 
+                                                IFormFile? videoFile, 
+                                                string? videoUrl)
     {
         if (id != input.Id)
         {
@@ -363,6 +480,12 @@ public class LessonBlocksController : Controller
         if (block == null)
         {
             return NotFound();
+        }
+
+        var canManage = await _courseAccess.CanManageBlockAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         switch (block.Type)
@@ -381,39 +504,65 @@ public class LessonBlocksController : Controller
             case LessonBlockType.Image:
                 if (imageFile != null && imageFile.Length > 0)
                 {
-                    var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
-                    var ext = Path.GetExtension(imageFile.FileName).ToLowerInvariant();
-                    if (!allowedExtensions.Contains(ext))
+                    var imageError = ValidateImageFile(imageFile);
+                    if (imageError != null)
                     {
-                        ModelState.AddModelError(nameof(LessonBlock.MediaPath), "Allowed formats: jpg, jpeg, png, gif.");
+                        ModelState.AddModelError(nameof(LessonBlock.MediaPath), imageError);
                         return View(block);
                     }
 
-                    var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "lessons");
-                    Directory.CreateDirectory(uploadsFolder);
+                    string? oldMediaPath = block.MediaPath;
+                    block.MediaPath = await SaveImageAsync(imageFile);
 
-                    var fileName = $"{Guid.NewGuid()}{ext}";
-                    var filePath = Path.Combine(uploadsFolder, fileName);
-
-                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    if (!string.IsNullOrWhiteSpace(oldMediaPath) && oldMediaPath != block.MediaPath)
                     {
-                        await imageFile.CopyToAsync(stream);
+                        DeletePhysicalImageIfExists(oldMediaPath);
                     }
-
-                    DeletePhysicalImageIfExists(block.MediaPath);
-
-                    block.MediaPath = $"/uploads/lessons/{fileName}";
                 }
                 break;
 
             case LessonBlockType.Video:
-                if (string.IsNullOrWhiteSpace(videoUrl))
+                if (videoFile != null && videoFile.Length > 0)
                 {
-                    ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid video URL.");
+                    var videoError = ValidateVideoFile(videoFile);
+                    if (videoError != null)
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.MediaPath), videoError);
+                        return View(block);
+                    }
+
+                    string? oldMediaPath = block.MediaPath;
+                    block.MediaPath = await SaveVideoAsync(videoFile);
+                    block.EmbedURL = null;
+
+                    if (!string.IsNullOrWhiteSpace(oldMediaPath) && oldMediaPath != block.MediaPath)
+                    {
+                        DeletePhysicalImageIfExists(oldMediaPath);
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(videoUrl))
+                {
+                    var youtubeId = ExtractYouTubeId(videoUrl);
+                    if (string.IsNullOrWhiteSpace(youtubeId))
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid YouTube URL.");
+                        return View(block);
+                    }
+
+                    string? oldMediaPath = block.MediaPath;
+                    block.EmbedURL = youtubeId;
+                    block.MediaPath = null;
+
+                    if (!string.IsNullOrWhiteSpace(oldMediaPath))
+                    {
+                        DeletePhysicalImageIfExists(oldMediaPath);
+                    }
+                }
+                else if (string.IsNullOrWhiteSpace(block.MediaPath) && string.IsNullOrWhiteSpace(block.EmbedURL))
+                {
+                    ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please select a video file (.mp4, .webm) or enter a valid YouTube URL.");
                     return View(block);
                 }
-
-                block.EmbedURL = ExtractYouTubeId(videoUrl) ?? videoUrl.Trim();
                 break;
         }
 
@@ -422,6 +571,4 @@ public class LessonBlocksController : Controller
 
         return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
     }
-
 }
-

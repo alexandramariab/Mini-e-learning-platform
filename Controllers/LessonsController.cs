@@ -1,25 +1,41 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Identity.Client.NativeInterop;
 using MiniELearning.Data;
 using MiniELearning.Models;
+using MiniELearning.Services;
 
 namespace MiniELearning.Controllers;
 
-[Authorize] // D1-14: visitors are sent to Login
+[Authorize]
 public class LessonsController : Controller
 {
     private readonly ApplicationDbContext db;
 
     private readonly IWebHostEnvironment _env;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly ICourseAccessService _courseAccess;
 
-    public LessonsController(ApplicationDbContext context, IWebHostEnvironment env)
+    public LessonsController(ApplicationDbContext context, 
+                            IWebHostEnvironment env,
+                            UserManager<ApplicationUser> userManager,
+                            RoleManager<IdentityRole> roleManager,
+                            ICourseAccessService courseAccess)
     {
         db = context;
         _env = env;
-
+        _userManager = userManager;
+        _roleManager = roleManager;
+        _courseAccess = courseAccess;
     }
 
+    //trimitem lista de lectii din acelasi curs catre View, pt meniul lateral
+    public record LessonNavItem(int Id, string Title, int OrdNum);
+
+    [Authorize(Roles =("Student,Instructor,Admin"))]
     public async Task<IActionResult> Show(int id)
     {
         var lesson = await db.Lessons
@@ -30,17 +46,36 @@ public class LessonsController : Controller
         {
             return NotFound();
         }
+        if (!lesson.CourseId.HasValue || !await _courseAccess.CanViewCourseAsync(lesson.CourseId.Value, User))
+        {
+            return NotFound();
+        }
+        var courseLessons = await db.Lessons
+                                .AsNoTracking()
+                                .Where(l => l.CourseId == lesson.CourseId.Value)
+                                .OrderBy(l => l.OrdNum)
+                                .ThenBy(l => l.Id)
+                                .Select(l => new LessonNavItem(l.Id, l.Title, l.OrdNum))
+                                .ToListAsync();
 
+        ViewBag.CourseLessons = courseLessons;
+        ViewBag.CanManageLesson = await _courseAccess.CanManageLessonAsync(id, User);
         return View(lesson);
     }
 
     [HttpGet]
+    [Authorize(Roles = "Instructor,Admin")]
     public async Task<IActionResult> Create(int courseId)
     {
         var course = await db.Courses.FindAsync(courseId);
         if (course is null)
         {
             return NotFound();
+        }
+        var canManage = await _courseAccess.CanManageCourseAsync(course.Id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         ViewBag.CourseTitle = course.Title;
@@ -59,6 +94,7 @@ public class LessonsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Instructor,Admin")]
     public async Task<IActionResult> Create(Lesson lesson)
     {
         var course = await db.Courses.FindAsync(lesson.CourseId);
@@ -66,8 +102,13 @@ public class LessonsController : Controller
         {
             return NotFound();
         }
+        var canManage = await _courseAccess.CanManageCourseAsync(course.Id, User);
+        if (!canManage)
+        {
+            return Forbid();
+        }
 
-        // Verificăm dacă OrdNum este deja ocupat în acest curs
+        // Verificam daca OrdNum este deja ocupat in acest curs
         bool isOrdNumTaken = await db.Lessons
             .AnyAsync(l => l.CourseId == lesson.CourseId && l.OrdNum == lesson.OrdNum);
 
@@ -104,6 +145,11 @@ public class LessonsController : Controller
         {
             return NotFound();
         }
+        var canManage = await _courseAccess.CanManageLessonAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
+        }
 
         var course = await db.Courses.FirstOrDefaultAsync(c => c.Id == lesson.CourseId);
         ViewBag.CourseTitle = course?.Title ?? "Course";
@@ -128,6 +174,11 @@ public class LessonsController : Controller
         if (lesson == null)
         {
             return NotFound();
+        }
+        var canManage = await _courseAccess.CanManageLessonAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         input.CourseId ??= lesson.CourseId;
@@ -178,6 +229,11 @@ public class LessonsController : Controller
         if (lesson == null)
         {
             return NotFound();
+        }
+        var canManage = await _courseAccess.CanManageLessonAsync(id, User);
+        if (!canManage)
+        {
+            return Forbid();
         }
 
         int? courseId = lesson.CourseId;
