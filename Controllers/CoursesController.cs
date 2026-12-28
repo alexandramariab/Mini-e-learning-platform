@@ -106,7 +106,7 @@ public class CoursesController : Controller
     [HttpPost]
     [AllowAnonymous] // visitors are sent to Login by CheckStudentActionAsync
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Enroll(int id)
+    public async Task<IActionResult> Enroll(int id, string? returnUrl)
     {
         var refused = await CheckStudentActionAsync(id);
         if (refused != null)
@@ -131,13 +131,13 @@ public class CoursesController : Controller
             if (course.Enrollments.Any(e => e.UserId == userId))
             {
                 TempData["InfoMessage"] = "You are already enrolled in this course.";
-                return RedirectToAction("Show", new { id });
+                return BackTo(returnUrl, id); // D1-21
             }
 
             if (course.AvailableSeats == 0)
             {
                 TempData["ErrorMessage"] = "There are no more seats available for this course."; // D1-19
-                return RedirectToAction("Show", new { id });
+                return BackTo(returnUrl, id); // D1-21
             }
 
             db.Enrollments.Add(new Enrollment
@@ -159,7 +159,7 @@ public class CoursesController : Controller
             {
                 await db.SaveChangesAsync();
                 TempData["SuccessMessage"] = $"You are now enrolled in \"{course.Title}\".";
-                return RedirectToAction("Show", new { id });
+                return BackTo(returnUrl, id); // D1-21
             }
             catch (DbUpdateException) 
             {
@@ -169,7 +169,7 @@ public class CoursesController : Controller
         }
 
         TempData["ErrorMessage"] = "Too many students are enrolling right now. Please try again.";
-        return RedirectToAction("Show", new { id });
+        return BackTo(returnUrl, id); // D1-21
     }
 
     // D1-20: the wishlist of the logged in student
