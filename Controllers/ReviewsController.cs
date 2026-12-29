@@ -214,6 +214,17 @@ public class ReviewsController : Controller
             model.CourseId = review.CourseId;
             return View(model);
         }
+        string? newText = string.IsNullOrWhiteSpace(model.Text) ? null : model.Text.Trim();
+        string? oldText = string.IsNullOrWhiteSpace(review.Text) ? null : review.Text.Trim();
+
+        bool hasChanges = review.Rating != model.Rating || oldText != newText;
+
+        if (!hasChanges)
+        {
+            model.Course = review.Course;
+            model.CourseId = review.CourseId;
+            return View(model);
+        }
 
         review.Rating = model.Rating;
         review.Text = string.IsNullOrWhiteSpace(model.Text) ? null : model.Text.Trim();

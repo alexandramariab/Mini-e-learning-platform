@@ -3,6 +3,7 @@
 @{
     ViewBag.Title = "Edit Review";
     int? currentRating = Model.Rating;
+    string initialText = Model.Text ?? string.Empty;
 }
 
 <div class="container my-5" style="max-width: 720px;">
@@ -18,15 +19,21 @@
                 <p class="text-muted mb-4">Update your rating or comment.</p>
             }
 
-            <form asp-controller="Reviews" asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            <form id="editReviewForm" asp-controller="Reviews" asp-action="Edit" asp-route-id="@Model.Id" method="post">
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="Id" />
                 <input type="hidden" asp-for="CourseId" />
 
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-                <div class="mb-3">
-                    <label class="form-label d-block">Rating (1 - 5)</label>
+                <!-- RATING (nemodificat = gri, modificat = verde) -->
+                <div class="mb-3 p-3 rounded-3 bg-light text-muted border border-secondary-subtle"
+                     data-track-group="rating"
+                     data-initial-rating="@(currentRating?.ToString() ?? "")">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label mb-0 fw-semibold">Rating (1 - 5)</label>
+                        <span class="badge bg-success d-none" data-edited-badge>Edited</span>
+                    </div>
 
                     <div class="d-flex flex-wrap gap-3">
                         <div class="form-check">
@@ -58,14 +65,21 @@
                         }
                     </div>
 
-                    <span asp-validation-for="Rating" class="text-danger small"></span>
+                    <span asp-validation-for="Rating" class="text-danger small d-block mt-1"></span>
                 </div>
 
-                <div class="mb-4">
-                    <label asp-for="Text" class="form-label">Review comment</label>
+                <!-- TEXT (nemodificat = gri, modificat = verde) -->
+                <div class="mb-4 p-3 rounded-3 bg-light text-muted border border-secondary-subtle"
+                     data-track-group="text"
+                     data-initial-text="@initialText">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label asp-for="Text" class="form-label mb-0 fw-semibold">Review comment</label>
+                        <span class="badge bg-success d-none" data-edited-badge>Edited</span>
+                    </div>
+
                     <textarea asp-for="Text"
                               rows="5"
-                              class="form-control"
+                              class="form-control bg-light text-muted border-secondary-subtle"
                               placeholder="Share what you liked or what could be improved..."></textarea>
                     <span asp-validation-for="Text" class="text-danger small"></span>
                 </div>
@@ -77,7 +91,7 @@
                        class="btn btn-outline-secondary px-4 py-2">
                         Cancel
                     </a>
-                    <button type="submit" class="btn btn-primary px-4 py-2">
+                    <button id="saveChangesBtn" type="submit" class="btn btn-success px-4 py-2" disabled>
                         <i class="bi bi-check-lg me-1"></i> Save changes
                     </button>
                 </div>
@@ -88,4 +102,81 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        // @@ts-nocheck
+        (function () {
+            const form = document.getElementById('editReviewForm');
+            const saveBtn = document.getElementById('saveChangesBtn');
+            const ratingGroup = document.querySelector('[data-track-group="rating"]');
+            const textGroup = document.querySelector('[data-track-group="text"]');
+            const textarea = document.getElementById('Text');
+
+            if (!form || !saveBtn || !ratingGroup || !textGroup || !textarea) return;
+
+            const initialRating = ratingGroup.getAttribute('data-initial-rating') ?? '';
+            const initialText = textGroup.getAttribute('data-initial-text') ?? '';
+            const ratingBadge = ratingGroup.querySelector('[data-edited-badge]');
+            const textBadge = textGroup.querySelector('[data-edited-badge]');
+
+            let isRatingModified = false;
+            let isTextModified = false;
+
+            const stateClasses = [
+                'bg-light',
+                'text-muted',
+                'border-secondary-subtle',
+                'bg-success-subtle',
+                'text-success-emphasis',
+                'border-success'
+            ];
+
+            const applyRatingState = () => {
+                ratingGroup.classList.remove(...stateClasses);
+                if (isRatingModified) {
+                    ratingGroup.classList.add('bg-success-subtle', 'text-success-emphasis', 'border-success');
+                    if (ratingBadge) ratingBadge.classList.remove('d-none');
+                } else {
+                    ratingGroup.classList.add('bg-light', 'text-muted', 'border-secondary-subtle');
+                    if (ratingBadge) ratingBadge.classList.add('d-none');
+                }
+            };
+
+            const applyTextState = () => {
+                textGroup.classList.remove(...stateClasses);
+                textarea.classList.remove(...stateClasses);
+
+                if (isTextModified) {
+                    textGroup.classList.add('bg-success-subtle', 'text-success-emphasis', 'border-success');
+                    textarea.classList.add('bg-success-subtle', 'text-success-emphasis', 'border-success');
+                    if (textBadge) textBadge.classList.remove('d-none');
+                } else {
+                    textGroup.classList.add('bg-light', 'text-muted', 'border-secondary-subtle');
+                    textarea.classList.add('bg-light', 'text-muted', 'border-secondary-subtle');
+                    if (textBadge) textBadge.classList.add('d-none');
+                }
+            };
+
+            const refreshState = () => {
+                const checkedRadio = ratingGroup.querySelector('input[type="radio"][name="Rating"]:checked');
+                const currentRating = checkedRadio ? (checkedRadio.getAttribute('value') ?? '') : '';
+                const currentText = textarea.value;
+
+                isRatingModified = currentRating !== initialRating;
+                isTextModified = currentText !== initialText;
+
+                applyRatingState();
+                applyTextState();
+
+                saveBtn.toggleAttribute('disabled', !(isRatingModified || isTextModified));
+            };
+
+            ratingGroup.querySelectorAll('input[type="radio"][name="Rating"]').forEach((radio) => {
+                radio.addEventListener('change', refreshState);
+            });
+
+            textarea.addEventListener('input', refreshState);
+
+            refreshState();
+        })();
+    </script>
 }
