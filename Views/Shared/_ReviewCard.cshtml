@@ -14,16 +14,17 @@
     <div class="card-body">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
             <div class="d-flex align-items-center flex-wrap gap-2">
+               
+                @if (isOwnReview)
+                {
+                    <span class="badge bg-primary">Your review</span>
+                }
+
                 <strong>@(Model.User?.UserName ?? Model.User?.Email ?? "Student")</strong>
 
                 @if (!string.IsNullOrWhiteSpace(Model.User?.FirstName) || !string.IsNullOrWhiteSpace(Model.User?.LastName))
                 {
                     <span class="text-muted small">(@Model.User?.FirstName @Model.User?.LastName)</span>
-                }
-
-                @if (isOwnReview)
-                {
-                    <span class="badge bg-primary">Your review</span>
                 }
 
                 @if (Model.Rating.HasValue)
