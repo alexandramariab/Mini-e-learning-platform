@@ -96,21 +96,55 @@
 
                 @if (canDelete)
                 {
-                    <form method="post"
-                          asp-controller="Reviews"
-                          asp-action="Delete"
-                          asp-route-id="@Model.Id"
-                          class="m-0 d-inline"
-                          onsubmit="return confirm('Are you sure you want to delete this review? This action cannot be undone.');">
-                        @Html.AntiForgeryToken()
-                        @if (!string.IsNullOrEmpty(returnUrl))
-                        {
-                            <input type="hidden" name="returnUrl" value="@returnUrl" />
-                        }
-                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                            <i class="bi bi-trash me-1"></i> Delete
-                        </button>
-                    </form>
+                    var modalId = $"deleteReviewModal-{Model.Id}";
+
+                    <!-- Butonul care deschide modalul -->
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger"
+                            data-bs-toggle="modal"
+                            data-bs-target="#@modalId">
+                        <i class="bi bi-trash me-1"></i> Delete
+                    </button>
+
+                    <!-- Modalul de confirmare -->
+                    <div class="modal fade" id="@modalId" tabindex="-1" aria-labelledby="@($"{modalId}-label")" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow rounded-4">
+                                <div class="modal-header border-bottom-0 pb-0">
+                                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="@($"{modalId}-label")">
+                                        <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+                                        Delete review
+                                    </h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+
+                                <div class="modal-body text-secondary pt-2">
+                                    Are you sure you want to delete this review? This action cannot be undone.
+                                </div>
+
+                                <div class="modal-footer border-top-0 pt-0">
+                                    <button type="button" class="btn btn-light px-3" data-bs-dismiss="modal">
+                                        Cancel
+                                    </button>
+
+                                    <form method="post"
+                                          asp-controller="Reviews"
+                                          asp-action="Delete"
+                                          asp-route-id="@Model.Id"
+                                          class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        @if (!string.IsNullOrEmpty(returnUrl))
+                                        {
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        }
+                                        <button type="submit" class="btn btn-danger px-3">
+                                            <i class="bi bi-trash me-1"></i> Yes, delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 }
             </div>
         }
