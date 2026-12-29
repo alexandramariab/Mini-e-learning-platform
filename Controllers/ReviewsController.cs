@@ -253,9 +253,16 @@ public class ReviewsController : Controller
         }
 
         int courseId = review.CourseId;
+        string targetUserId = review.UserId;
 
         db.Reviews.Remove(review);
         await db.SaveChangesAsync();
+
+        if (isAdmin && !isOwner)
+        {
+            TempData[$"DeletedReviewNotice_{targetUserId}"] =
+                "Your review has been deleted because it violated the platform guidelines.";
+        }
 
         TempData["SuccessMessage"] = "Review deleted successfully.";
 

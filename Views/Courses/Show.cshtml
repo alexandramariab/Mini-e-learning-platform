@@ -1,5 +1,5 @@
 ﻿@model MiniELearning.Models.Course
-@using System.Text.RegularExpressions
+@using System.Security.Claims
 @using MiniELearning.Models
 
 @{
@@ -13,6 +13,18 @@
     var otherReviews = ViewBag.OtherReviews as List<Review> ?? new List<Review>();
     int ratingsCount = ViewBag.RatingsCount as int? ?? 0;
     double averageRating = ViewBag.AverageRating as double? ?? 0.0;
+
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    string deletedNoticeKey = !string.IsNullOrEmpty(currentUserId)
+        ? $"DeletedReviewNotice_{currentUserId}"
+        : string.Empty;
+
+    string? deletedReviewNotice = null;
+    if (!string.IsNullOrEmpty(deletedNoticeKey) && TempData.Peek(deletedNoticeKey) is string peekedDeletedNotice)
+    {
+        deletedReviewNotice = peekedDeletedNotice;
+        TempData.Remove(deletedNoticeKey);
+    }
 }
 
 <div class="container my-5" style="max-width: 1200px; font-family: 'Inter', system-ui, -apple-system, sans-serif;">
@@ -129,14 +141,18 @@
             <hr class="my-5" />
 
             <section id="reviews">
-                @if (TempData["ReviewSuccess"] is string reviewSuccess)
+                @if (!string.IsNullOrWhiteSpace(deletedReviewNotice))
                 {
-                    <div class="alert alert-success" role="alert">@reviewSuccess</div>
-                }
-
-                @if (TempData["ReviewError"] is string reviewError)
-                {
-                    <div class="alert alert-warning" role="alert">@reviewError</div>
+                    <div class="alert alert-danger border-0 shadow-sm rounded-4 d-flex align-items-center gap-3 p-4 mb-4" role="alert">
+                        <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width: 42px; height: 42px;">
+                            <i class="bi bi-shield-exclamation fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold mb-1">Review removed</div>
+                            <div class="small">@deletedReviewNotice</div>
+                        </div>
+                    </div>
                 }
 
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -206,10 +222,6 @@
                             <partial name="_ReviewCard" model="review" />
                         }
                     </div>
-                }
-                else if (myReview == null)
-                {
-                    <p class="text-muted mb-0">No reviews for this course yet.</p>
                 }
             </section>
 
