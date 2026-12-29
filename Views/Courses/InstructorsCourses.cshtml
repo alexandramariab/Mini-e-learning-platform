@@ -4,6 +4,11 @@
 @{
     ViewBag.Title = "My Courses";
 }
+
+<div class="d-flex justify-content-center">
+    <a class="btn btn-primary btn-sm px-4 py-2" asp-area="" asp-controller="Courses" asp-action="Create">Add course</a>
+</div>
+
 @if ((int)(ViewBag.TotalPages ?? 0) > 1)
 {
     int currentPage = (int)ViewBag.CurrentPage;
@@ -38,9 +43,6 @@
 else
 {
     <p class="text-center text-muted"> You've got no courses yet.</p>
-    <div class="d-flex justify-content-center">
-       <a class="btn btn-primary btn-sm px-4 py-2" asp-area="" asp-controller="Courses" asp-action="Create">Add course</a>
-    </div>
 }
 
 @if ((int)(ViewBag.TotalPages ?? 0) > 1)
