@@ -5,7 +5,14 @@
 @{
     ViewBag.Title = "Courses";
     bool canManage = ViewBag.CanManageCourse as bool? ?? false;
-    bool canView = ViewBag.CanViewCourse as bool? ?? false;
+    bool isEnrolled = ViewBag.IsEnrolled as bool? ?? false;
+    bool hasReviewed = ViewBag.HasReviewed as bool? ?? false;
+
+    int allReviewsCount = ViewBag.AllReviewsCount as int? ?? 0;
+    Review? myReview = ViewBag.MyReview as Review;
+    var otherReviews = ViewBag.OtherReviews as List<Review> ?? new List<Review>();
+    int ratingsCount = ViewBag.RatingsCount as int? ?? 0;
+    double averageRating = ViewBag.AverageRating as double? ?? 0.0;
 }
 
 <div class="container my-5" style="max-width: 1200px; font-family: 'Inter', system-ui, -apple-system, sans-serif;">
@@ -27,7 +34,6 @@
             </div>
         </div>
 
-        <!-- Corpul cardului  -->
         <div class="card-body bg-body text-dark p-4 p-md-5">
 
             <!-- Bara cu detaliile cursului -->
@@ -60,10 +66,12 @@
                     @Model.Description
                 </div>
             </div>
+
             <!-- D1-14: Enroll + Add to wishlist (visitors and students) -->
             <div class="d-flex justify-content-start gap-2">
                 <partial name="_StudentActions" model="Model" />
             </div>
+
             @if (canManage)
             {
                 <!--moderation status and feedback -->
@@ -97,143 +105,114 @@
                     <a asp-controller="Lessons" asp-action="Create" asp-route-courseId="@Model.Id" class="btn btn-success px-4 py-2">
                         <i class="bi bi-plus-circle me-1"></i> Add a new lesson
                     </a>
-                    
 
-                    @{
-                        var modalId = $"deleteModal-{Model.Id}";
-                    }
-
-                    <!-- Butonul care deschide popup-ul -->
-                    <button type="button"
-                            class="btn btn-danger px-4 py-2"
-                            data-bs-toggle="modal"
-                            data-bs-target="#@modalId"
-                            data-toggle="modal"
-                            data-target="#@modalId">
-                        <i class="bi bi-trash me-1"></i> Delete the course
-                    </button>
-
-                    <!-- Modal -->
-                    <div class="modal fade" id="@modalId" tabindex="-1" role="dialog" aria-labelledby="@($"{modalId}-label")" aria-hidden="true">
-                        <div class="modal-dialog" role="document">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h5 class="modal-title" id="@($"{modalId}-label")">Confirm deletion</h5>
-                                    <button type="button" class="btn-close close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close">
-                                    </button>
-                                </div>
-                                <div class="modal-body">
-                                    Are you sure you want to delete <strong>@Model.Title</strong>? This action cannot be undone.
-                                </div>
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
-
-                                    <form method="post" asp-controller="Courses" asp-action="Delete" asp-route-id="@Model.Id" class="m-0">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-danger">
-                                            <i class="bi bi-trash me-1"></i> Yes, delete
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <form method="post"
+                          asp-controller="Courses"
+                          asp-action="Delete"
+                          asp-route-id="@Model.Id"
+                          class="m-0 d-inline"
+                          onsubmit="return confirm('Are you sure you want to delete &quot;@Model.Title&quot;? This action cannot be undone.');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger px-4 py-2">
+                            <i class="bi bi-trash me-1"></i> Delete the course
+                        </button>
+                    </form>
                 </div>
                 <br />
             }
             <br />
-            
-            @if (canView)
-            {
-                <!-- LECTII -->
-                @if (Model.Lessons != null && Model.Lessons.Any())
+
+            <!-- PREVIEW LECTII (vizibil si vizitatorilor) -->
+            <partial name="_LessonsPeek" model="Model" />
+
+            <!-- RECENZII -->
+            <hr class="my-5" />
+
+            <section id="reviews">
+                @if (TempData["ReviewSuccess"] is string reviewSuccess)
                 {
-                    var orderedLessons = Model.Lessons.OrderBy(l => l.OrdNum).ToList();
+                    <div class="alert alert-success" role="alert">@reviewSuccess</div>
+                }
 
-                    <div class="accordion accordion-flush" id="lessonsAccordion">
-                        @for (int i = 0; i < orderedLessons.Count; i++)
+                @if (TempData["ReviewError"] is string reviewError)
+                {
+                    <div class="alert alert-warning" role="alert">@reviewError</div>
+                }
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                    <div>
+                        <h4 class="mb-1">Reviews (@allReviewsCount)</h4>
+                        @if (ratingsCount > 0)
                         {
-                            var lesson = orderedLessons[i];
-                            var headingId = $"heading-{lesson.Id}";
+                            double roundedHalfStars = Math.Round(averageRating * 2, MidpointRounding.AwayFromZero) / 2.0;
 
-                            int textBlocksCount = lesson.Blocks?
-                                .Count(b => b.Type == LessonBlockType.Text && !string.IsNullOrWhiteSpace(b.TextContent)) ?? 0;
-
-                            int imagesCount = lesson.Blocks?
-                                .Count(b => b.Type == LessonBlockType.Image) ?? 0;
-
-                            int videosCount = lesson.Blocks?
-                                .Count(b => b.Type == LessonBlockType.Video) ?? 0;
-
-                            int totalBlocksCount = textBlocksCount + imagesCount + videosCount;
-
-                            <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
-                                <h2 class="accordion-header d-flex align-items-center justify-content-between bg-white px-4 py-3" id="@headingId">
-                                    <div class="d-flex align-items-center flex-wrap me-3">
-                                        <a asp-controller="Lessons"
-                                        asp-action="Show"
-                                        asp-route-id="@lesson.Id"
-                                        class="btn btn-sm bg-primary-subtle text-primary border border-primary-subtle me-3 px-3 rounded-pill">
-                                            Lesson @lesson.OrdNum.ToString("00")
-                                        </a>
-
-                                        <a asp-controller="Lessons"
-                                        asp-action="Show"
-                                        asp-route-id="@lesson.Id"
-                                        class="text-decoration-none text-dark fs-6 fw-semibold">
-                                            @lesson.Title
-                                        </a>
-                                    </div>
-
-                                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                                        @if (totalBlocksCount == 0)
+                            <div class="d-flex align-items-center flex-wrap gap-2 text-muted small">
+                                <span>Average rating:</span>
+                                <span class="text-warning" aria-label="@($"{averageRating:0.0} out of 5 stars")">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        if (roundedHalfStars >= i)
                                         {
-                                            <span class="d-inline-flex align-items-center gap-1 bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-1"
-                                            style="font-size: 0.8rem;"
-                                            title="This lesson has no content">
-                                                <i class="bi bi-exclamation-triangle-fill"></i>
-                                                <span class="fw-semibold">No content</span>
-                                            </span>
+                                            <i class="bi bi-star-fill"></i>
+                                        }
+                                        else if (roundedHalfStars >= i - 0.5)
+                                        {
+                                            <i class="bi bi-star-half"></i>
                                         }
                                         else
                                         {
-                                            @if (imagesCount > 0)
-                                            {
-                                                <span class="d-inline-flex align-items-center gap-1 bg-success-subtle text-success rounded-circle justify-content-center"
-                                                style="width: 34px; height: 34px; font-size: 0.8rem;"
-                                                title="@imagesCount @(imagesCount == 1 ? "image" : "images")">
-                                                    <i class="bi bi-image"></i>
-                                                    <span class="fw-semibold">@imagesCount</span>
-                                                </span>
-                                            }
-
-                                            @if (videosCount > 0)
-                                            {
-                                                <span class="d-inline-flex align-items-center gap-1 bg-danger-subtle text-danger rounded-circle justify-content-center"
-                                                style="width: 34px; height: 34px; font-size: 0.8rem;"
-                                                title="@videosCount video/embed @(videosCount == 1 ? "block" : "blocks")">
-                                                    <i class="bi bi-play-circle"></i>
-                                                    <span class="fw-semibold">@videosCount</span>
-                                                </span>
-                                            }
+                                            <i class="bi bi-star"></i>
                                         }
-                                    </div>
-                                </h2>
+                                    }
+                                </span>
+                                <strong>@averageRating.ToString("0.0") / 5</strong>
+                                <span>(@ratingsCount @(ratingsCount == 1 ? "rating" : "ratings"))</span>
                             </div>
+                        }
+                        else
+                        {
+                            <div class="text-muted small">No ratings yet.</div>
+                        }
+                    </div>
+
+                    @if (User.Identity?.IsAuthenticated == true && isEnrolled && !hasReviewed)
+                    {
+                        <a asp-controller="Reviews"
+                           asp-action="Create"
+                           asp-route-courseId="@Model.Id"
+                           class="btn btn-primary px-4 py-2">
+                            <i class="bi bi-plus-lg me-1"></i> Add Review
+                        </a>
+                    }
+                </div>
+
+                @if (myReview != null)
+                {
+                    <div class="mb-4">
+                        <div class="text-muted small fw-semibold text-uppercase mb-2">Your review</div>
+                        @{
+                            ViewBag.IsOwnReview = true;
+                        }
+                        <partial name="_ReviewCard" model="myReview" />
+                    </div>
+                }
+
+                @if (otherReviews.Any())
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var review in otherReviews)
+                        {
+                            ViewBag.IsOwnReview = false;
+                            <partial name="_ReviewCard" model="review" />
                         }
                     </div>
                 }
-                else
+                else if (myReview == null)
                 {
-                    <p class="text-muted mb-0">No lessons added to this course yet.</p>
+                    <p class="text-muted mb-0">No reviews for this course yet.</p>
                 }
-            }
-            else
-            {
-                <p class="text-muted mb-0">Enroll to this course to see its lessons.</p>
-            }
+            </section>
+
         </div>
     </div>
 </div>
-
-

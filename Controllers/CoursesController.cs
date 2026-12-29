@@ -65,7 +65,7 @@ public class CoursesController : Controller
     [AllowAnonymous] // D1-14: visitors can see the approved courses
     public async Task<IActionResult> Show(int id)
     {
-        var userId = _userManager.GetUserId(User); // D1-20, null for visitors
+        var userId = _userManager.GetUserId(User); // null for visitors
 
         if (!await _courseAccess.CanViewCourseAsync(id, User))
         {
@@ -73,26 +73,57 @@ public class CoursesController : Controller
         }
 
         Course? c = await db.Courses
-                                .Include(e => e.Category)
-                                .Include(u => u.User) // instructorul care a creat cursul
-                                .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
-                                    .ThenInclude(l => l.Blocks)
-                                .Include(c => c.Enrollments) // D1-16
-                                .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
-                                .AsSplitQuery() // separate queries for lessons and enrollments
-                                .FirstOrDefaultAsync(c => c.Id == id);
+            .Include(e => e.Category)
+            .Include(u => u.User) // instructorul care a creat cursul
+            .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
+                .ThenInclude(l => l.Blocks)
+            .Include(c => c.Enrollments) // D1-16
+            .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
+            .Include(c => c.Reviews
+                .OrderByDescending(r => r.CreatedAt))
+                .ThenInclude(r => r.User)
+            .AsSplitQuery() // separate queries for collections
+            .FirstOrDefaultAsync(c => c.Id == id);
 
         if (c is null)
         {
             return NotFound();
         }
 
-        //serviciul dedicat
+        var allReviews = c.Reviews
+            .OrderByDescending(r => r.CreatedAt)
+            .ToList();
+
+        Review? myReview = !string.IsNullOrEmpty(userId)
+            ? allReviews.FirstOrDefault(r => r.UserId == userId)
+            : null;
+
+        List<Review> otherReviews = myReview is not null
+            ? allReviews.Where(r => r.Id != myReview.Id).ToList()
+            : allReviews;
+
+        List<int> ratings = allReviews
+            .Where(r => r.Rating.HasValue)
+            .Select(r => r.Rating!.Value)
+            .ToList();
+
+        bool isEnrolled = !string.IsNullOrEmpty(userId) && c.Enrollments.Any(e => e.UserId == userId);
+        bool hasReviewed = myReview is not null;
+
+        ViewBag.IsEnrolled = isEnrolled;
+        ViewBag.HasReviewed = hasReviewed;
+
+        ViewBag.AllReviewsCount = allReviews.Count;
+        ViewBag.MyReview = myReview;
+        ViewBag.OtherReviews = otherReviews;
+        ViewBag.RatingsCount = ratings.Count;
+        ViewBag.AverageRating = ratings.Count > 0 ? ratings.Average() : 0.0;
+
         ViewBag.CanManageCourse = await _courseAccess.CanManageCourseAsync(id, User);
-            //poate modifica doar cine are acces 
+        // poate modifica doar cine are acces
 
         ViewBag.CanViewCourse = await _courseAccess.CanViewCourseContentAsync(id, User);
-        //pot vedea tot doar studentii enrolled 
+        // pot vedea tot doar studentii enrolled
 
         if (TempData.ContainsKey("message"))
         {
