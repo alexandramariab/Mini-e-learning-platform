@@ -462,23 +462,46 @@ public class CoursesController : Controller
             return NotFound();
         }
 
-        //daca userul nu are drepturi de editare
+        // daca userul nu are drepturi de editare
         var canManage = await _courseAccess.CanManageCourseAsync(c.Id, User);
         if (!canManage)
         {
             return Forbid();
         }
+
         // D1-18: not fewer places than the students already enrolled
         if (requestCourse.MaxEnrollments < c.CurrentEnrollments)
         {
             ModelState.AddModelError("MaxEnrollments",
                 $"The maximum cannot be lower than the number of students already enrolled ({c.CurrentEnrollments}).");
         }
+
         // D1-07: wrong data duce la the form again
         if (!ModelState.IsValid)
         {
             requestCourse.CategoryList = await GetAllCategories();
             return View(requestCourse);
+        }
+
+        string? oldTitle = string.IsNullOrWhiteSpace(c.Title) ? null : c.Title.Trim();
+        string? newTitle = string.IsNullOrWhiteSpace(requestCourse.Title) ? null : requestCourse.Title.Trim();
+
+        string? oldDescription = string.IsNullOrWhiteSpace(c.Description) ? null : c.Description.Trim();
+        string? newDescription = string.IsNullOrWhiteSpace(requestCourse.Description) ? null : requestCourse.Description.Trim();
+
+        bool hasNewImage = Image != null && Image.Length > 0;
+
+        bool hasChanges = hasNewImage
+            || oldTitle != newTitle
+            || oldDescription != newDescription
+            || c.MaxEnrollments != requestCourse.MaxEnrollments
+            || c.Level != requestCourse.Level
+            || c.CategoryId != requestCourse.CategoryId;
+
+        if (!hasChanges)
+        {
+            c.CategoryList = await GetAllCategories();
+            return View(c);
         }
 
         try
@@ -494,10 +517,10 @@ public class CoursesController : Controller
 
             ModelState.Clear();
 
-            if (Image != null && Image.Length > 0)
+            if (hasNewImage)
             {
-                var validationError = ValidateImageFile(Image); //helper
-                
+                var validationError = ValidateImageFile(Image!); // helper
+
                 if (validationError != null)
                 {
                     ModelState.AddModelError("ImagePath", validationError);
@@ -505,7 +528,7 @@ public class CoursesController : Controller
                     return View(c);
                 }
 
-                c.ImagePath = await SaveImageAsync(Image); //helper
+                c.ImagePath = await SaveImageAsync(Image!); // helper
             }
             else if (string.IsNullOrWhiteSpace(c.ImagePath))
             {
@@ -533,7 +556,7 @@ public class CoursesController : Controller
         }
         catch (Exception e)
         {
-            ModelState.AddModelError("", "A apărut o eroare la editarea cursului: " + e.Message);
+            ModelState.AddModelError("", "An error occured: " + e.Message);
             c.CategoryList = await GetAllCategories();
             return View(c);
         }
