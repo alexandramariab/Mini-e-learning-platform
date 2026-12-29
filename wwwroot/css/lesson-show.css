@@ -317,3 +317,29 @@ main {
 .lesson-workspace .ql-container.ql-snow {
     border-radius: 0 0 12px 12px;
 }
+
+.lesson-topbar {
+    flex-wrap: wrap;
+}
+
+/* Student preview frame */
+.preview-card {
+    border: 3px solid var(--bs-primary);
+    border-radius: 20px;
+    margin-top: 1.25rem;
+    padding: 0 1.5rem 1.5rem;
+}
+
+.preview-banner {
+    margin: 0 -1.5rem;
+    padding: .6rem 1rem;
+    background: var(--bs-primary);
+    color: #fff;
+    font-weight: 600;
+    text-align: center;
+    border-radius: 16px 16px 0 0;
+}
+
+.preview-card + .lesson-pager {
+    margin-top: 1rem;
+}
