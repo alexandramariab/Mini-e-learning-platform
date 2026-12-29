@@ -1,145 +1,51 @@
 ﻿(function () {
-    // 1. Meniu lateral pliabil (stânga)
-    var workspace = document.querySelector('.lesson-workspace');
-    var btnCollapse = document.getElementById('btnCollapseSidebar');
-    var btnExpand = document.getElementById('btnExpandSidebar');
+    const $ = id => document.getElementById(id);
+    const workspace = document.querySelector(".lesson-workspace");
+    if (!workspace) return;
 
-    function setSidebarCollapsed(collapsed) {
-        if (!workspace) return;
-        if (collapsed) {
-            workspace.classList.add('sidebar-collapsed');
-            if (btnExpand) {
-                btnExpand.classList.remove('d-none');
-                btnExpand.classList.add('d-inline-flex');
-            }
-        } else {
-            workspace.classList.remove('sidebar-collapsed');
-            if (btnExpand) {
-                btnExpand.classList.add('d-none');
-                btnExpand.classList.remove('d-inline-flex');
-            }
-        }
-        updateLessonProgress();
-    }
-
-    if (btnCollapse) {
-        btnCollapse.addEventListener('click', function () {
-            setSidebarCollapsed(true);
-        });
-    }
-
-    if (btnExpand) {
-        btnExpand.addEventListener('click', function () {
-            setSidebarCollapsed(false);
-        });
-    }
-
-    if (window.innerWidth < 992) {
-        setSidebarCollapsed(true);
-    }
-
-    // 2. Bară de progres la scroll
-    var lessonCard = document.getElementById('lessonCard');
-    var progressBar = document.getElementById('lessonScrollProgressBar');
-    var progressPercentLabel = document.getElementById('lessonScrollPercent');
-
-    function updateLessonProgress() {
-        if (!lessonCard || !progressBar) return;
-
-        var rect = lessonCard.getBoundingClientRect();
-        var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-        var headerOffset = 64;
-
-        var scrollableDistance = lessonCard.offsetHeight - (viewportHeight - headerOffset);
-        var percent = 0;
-
-        if (scrollableDistance <= 0) {
-            var visibleRatio = Math.min(1, Math.max(0, (viewportHeight - rect.top) / Math.max(1, rect.height)));
-            percent = Math.round(visibleRatio * 100);
-        } else {
-            var scrolledInsideCard = headerOffset - rect.top;
-            percent = Math.round(Math.min(100, Math.max(0, (scrolledInsideCard / scrollableDistance) * 100)));
-        }
-
-        progressBar.style.width = percent + '%';
-        progressBar.setAttribute('aria-valuenow', String(percent));
-        if (progressPercentLabel) {
-            progressPercentLabel.textContent = percent + '%';
-        }
-    }
-
-    window.addEventListener('scroll', updateLessonProgress, { passive: true });
-    window.addEventListener('resize', updateLessonProgress);
-    updateLessonProgress();
-
-    // 3. Comutare panouri inserare blocuri și sincronizare Quill la submit (doar în modul editor)
-    var selector = document.getElementById('blockTypeSelector');
-    var btnText = document.getElementById('btnChooseText');
-    var btnImage = document.getElementById('btnChooseImage');
-    var btnEmbed = document.getElementById('btnChooseEmbed');
-
-    var panelText = document.getElementById('panelTextBlock');
-    var panelImage = document.getElementById('panelImageBlock');
-    var panelEmbed = document.getElementById('panelEmbedBlock');
-
-    var cancelButtons = document.querySelectorAll('.btn-cancel-block');
-
-    function hideAllPanels() {
-        if (panelText) panelText.classList.add('d-none');
-        if (panelImage) panelImage.classList.add('d-none');
-        if (panelEmbed) panelEmbed.classList.add('d-none');
-    }
-
-    function showPanel(panel) {
-        if (!selector || !panel) return;
-        selector.classList.add('d-none');
-        hideAllPanels();
-        panel.classList.remove('d-none');
-        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    function resetInserter() {
-        hideAllPanels();
-        if (selector) {
-            selector.classList.remove('d-none');
-        }
-    }
-
-    if (btnText) btnText.addEventListener('click', function () { showPanel(panelText); });
-    if (btnImage) btnImage.addEventListener('click', function () { showPanel(panelImage); });
-    if (btnEmbed) btnEmbed.addEventListener('click', function () { showPanel(panelEmbed); });
-
-    cancelButtons.forEach(function (btn) {
-        btn.addEventListener('click', resetInserter);
+    // Lessons menu
+    const setCollapsed = value => workspace.classList.toggle("sidebar-collapsed", value);
+    $("btnCollapseSidebar")?.addEventListener("click", () => setCollapsed(true));
+    $("btnExpandSidebar")?.addEventListener("click", () => setCollapsed(false));
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && window.innerWidth < 992) setCollapsed(true);
     });
+    setCollapsed(window.innerWidth < 992);
 
-    var textForm = document.getElementById('addTextBlockForm');
-    if (textForm) {
-        textForm.addEventListener('submit', function () {
-            var textInput = document.getElementById('textContentInput');
-            var quillEditor = document.querySelector('#quillEditor .ql-editor');
-            if (!textInput || !quillEditor) return;
+    // Navbar height and reading progress
+    const header = document.querySelector("header");
+    const navbar = document.querySelector("header .navbar");
+    const topbar = $("lessonProgressWrapper");
+    const card = $("lessonCard");
+    const bar = $("lessonScrollProgressBar");
+    const label = $("lessonScrollPercent");
 
-            textInput.setAttribute('value', quillEditor.innerHTML);
-        });
+    function update() {
+        const stays = [header, navbar].some(el => el && ["fixed", "sticky"].includes(getComputedStyle(el).position));
+        document.documentElement.style.setProperty("--nav-h", (stays && navbar ? navbar.offsetHeight : 0) + "px");
+
+        const offset = topbar.getBoundingClientRect().bottom;
+        const rect = card.getBoundingClientRect();
+        const total = rect.height - (window.innerHeight - offset);
+        const percent = total <= 0 ? 100 : Math.round(Math.min(1, Math.max(0, (offset - rect.top) / total)) * 100);
+        bar.style.width = percent + "%";
+        bar.setAttribute("aria-valuenow", percent);
+        label.textContent = percent + "%";
     }
-    const progressWrapper = document.getElementById("lessonProgressWrapper");
-    const mainNavbar = document.querySelector("header .navbar");
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    new ResizeObserver(update).observe(card);
+    update();
 
-    function syncProgressBarTop() {
-        if (!progressWrapper) return;
-
-        if (!mainNavbar) {
-            progressWrapper.style.setProperty("--progress-top", "0px");
-            return;
-        }
-
-        const navBottom = mainNavbar.getBoundingClientRect().bottom;
-        const nextTop = Math.max(0, Math.round(navBottom) - 6);
-        progressWrapper.style.setProperty("--progress-top", `${nextTop}px`);
-    }
-
-    window.addEventListener("scroll", syncProgressBarTop, { passive: true });
-    window.addEventListener("resize", syncProgressBarTop, { passive: true });
-    syncProgressBarTop();
+    // Block inserter (editors only)
+    const selector = $("blockTypeSelector");
+    const panels = ["panelTextBlock", "panelImageBlock", "panelEmbedBlock"].map($).filter(Boolean);
+    const show = panel => {
+        panels.forEach(p => p.classList.toggle("d-none", p !== panel));
+        selector?.classList.toggle("d-none", !!panel);
+        panel?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    [["btnChooseText", "panelTextBlock"], ["btnChooseImage", "panelImageBlock"], ["btnChooseEmbed", "panelEmbedBlock"]]
+        .forEach(([button, panel]) => $(button)?.addEventListener("click", () => show($(panel))));
+    document.querySelectorAll(".btn-cancel-block").forEach(b => b.addEventListener("click", () => show(null)));
 })();
