@@ -208,7 +208,24 @@ public class LessonsController : Controller
             return View(input);
         }
 
-        lesson.Title = input.Title.Trim();
+        string oldTitle = lesson.Title?.Trim() ?? string.Empty;
+        string newTitle = input.Title?.Trim() ?? string.Empty;
+        bool hasChanges = !string.Equals(oldTitle, newTitle, StringComparison.Ordinal)
+            || lesson.OrdNum != input.OrdNum;
+
+        if (!hasChanges)
+        {
+            var course = await db.Courses.FirstOrDefaultAsync(c => c.Id == lesson.CourseId);
+            ViewBag.CourseTitle = course?.Title ?? "Course";
+            ViewBag.ExistingLessons = await db.Lessons
+                .Where(l => l.CourseId == lesson.CourseId)
+                .OrderBy(l => l.OrdNum)
+                .ToListAsync();
+
+            return View(input);
+        }
+
+        lesson.Title = newTitle;
         lesson.OrdNum = input.OrdNum;
 
         await db.SaveChangesAsync();

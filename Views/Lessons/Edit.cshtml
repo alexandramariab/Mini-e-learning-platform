@@ -3,6 +3,8 @@
 @{
     ViewBag.Title = "Edit lesson";
     var existingLessons = ViewBag.ExistingLessons as List<MiniELearning.Models.Lesson> ?? new();
+    string initialOrdNum = Model.OrdNum.ToString();
+    string initialTitle = Model.Title ?? string.Empty;
 }
 
 <div class="card border-0 shadow-sm rounded-3 mb-4 bg-light">
@@ -34,31 +36,125 @@
     </div>
 </div>
 
-<form asp-controller="Lessons" asp-action="Edit" asp-route-id="@Model.Id" method="post">
+<form id="editLessonForm" asp-controller="Lessons" asp-action="Edit" asp-route-id="@Model.Id" method="post">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
     <input type="hidden" asp-for="CourseId" />
 
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-    <div class="mb-3">
-        <label asp-for="OrdNum" class="form-label fw-semibold">Lesson Order Number</label>
-        <input asp-for="OrdNum" type="number" min="1" class="form-control" placeholder="Choose an available order number..." />
+    <!-- ORDER NUMBER -->
+    <div class="mb-3 p-3 rounded-3 bg-light text-muted border border-secondary-subtle"
+         data-track-field="ordNum"
+         data-initial-value="@initialOrdNum">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <label asp-for="OrdNum" class="form-label mb-0 fw-semibold">Lesson Order Number</label>
+            <span class="badge bg-success d-none" data-edited-badge>Edited</span>
+        </div>
+        <input asp-for="OrdNum"
+               type="number"
+               min="1"
+               class="form-control bg-light text-muted border-secondary-subtle"
+               placeholder="Choose an available order number..." />
         <span asp-validation-for="OrdNum" class="text-danger"></span>
     </div>
 
-    <div class="mb-3">
-        <label asp-for="Title" class="form-label fw-semibold">Lesson Title</label>
-        <input asp-for="Title" class="form-control" />
+    <!-- TITLE -->
+    <div class="mb-3 p-3 rounded-3 bg-light text-muted border border-secondary-subtle"
+         data-track-field="title"
+         data-initial-value="@initialTitle">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <label asp-for="Title" class="form-label mb-0 fw-semibold">Lesson Title</label>
+            <span class="badge bg-success d-none" data-edited-badge>Edited</span>
+        </div>
+        <input asp-for="Title" class="form-control bg-light text-muted border-secondary-subtle" />
         <span asp-validation-for="Title" class="text-danger"></span>
     </div>
 
     <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Save changes</button>
+        <button id="saveChangesBtn" type="submit" class="btn btn-primary" disabled>Save changes</button>
         <a asp-controller="Lessons" asp-action="Show" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        // @@ts-nocheck
+        (function () {
+            const form = document.getElementById('editLessonForm');
+            const saveBtn = document.getElementById('saveChangesBtn');
+            const ordNumGroup = document.querySelector('[data-track-field="ordNum"]');
+            const titleGroup = document.querySelector('[data-track-field="title"]');
+            const ordNumInput = document.getElementById('OrdNum');
+            const titleInput = document.getElementById('Title');
+
+            if (!form || !saveBtn || !ordNumGroup || !titleGroup || !ordNumInput || !titleInput) return;
+
+            const initialOrdNum = ordNumGroup.getAttribute('data-initial-value') ?? '';
+            const initialTitle = titleGroup.getAttribute('data-initial-value') ?? '';
+            const ordNumBadge = ordNumGroup.querySelector('[data-edited-badge]');
+            const titleBadge = titleGroup.querySelector('[data-edited-badge]');
+
+            let currentOrdNum = initialOrdNum;
+            let currentTitle = initialTitle;
+
+            const stateClasses = [
+                'bg-light',
+                'text-muted',
+                'border-secondary-subtle',
+                'bg-success-subtle',
+                'text-success-emphasis',
+                'border-success'
+            ];
+
+            const refreshState = () => {
+                const isOrdNumModified = currentOrdNum !== initialOrdNum;
+                const isTitleModified = currentTitle !== initialTitle;
+
+                ordNumGroup.classList.remove(...stateClasses);
+                ordNumInput.classList.remove(...stateClasses);
+                if (isOrdNumModified) {
+                    ordNumGroup.classList.add('bg-success-subtle', 'text-success-emphasis', 'border-success');
+                    ordNumInput.classList.add('bg-success-subtle', 'text-success-emphasis', 'border-success');
+                    if (ordNumBadge) ordNumBadge.classList.remove('d-none');
+                } else {
+                    ordNumGroup.classList.add('bg-light', 'text-muted', 'border-secondary-subtle');
+                    ordNumInput.classList.add('bg-light', 'text-muted', 'border-secondary-subtle');
+                    if (ordNumBadge) ordNumBadge.classList.add('d-none');
+                }
+
+                titleGroup.classList.remove(...stateClasses);
+                titleInput.classList.remove(...stateClasses);
+                if (isTitleModified) {
+                    titleGroup.classList.add('bg-success-subtle', 'text-success-emphasis', 'border-success');
+                    titleInput.classList.add('bg-success-subtle', 'text-success-emphasis', 'border-success');
+                    if (titleBadge) titleBadge.classList.remove('d-none');
+                } else {
+                    titleGroup.classList.add('bg-light', 'text-muted', 'border-secondary-subtle');
+                    titleInput.classList.add('bg-light', 'text-muted', 'border-secondary-subtle');
+                    if (titleBadge) titleBadge.classList.add('d-none');
+                }
+
+                saveBtn.toggleAttribute('disabled', !(isOrdNumModified || isTitleModified));
+            };
+
+            const syncOrdNum = () => {
+                currentOrdNum = Reflect.get(ordNumInput, 'value') ?? '';
+                refreshState();
+            };
+
+            const syncTitle = () => {
+                currentTitle = Reflect.get(titleInput, 'value') ?? '';
+                refreshState();
+            };
+
+            ordNumInput.addEventListener('input', syncOrdNum);
+            ordNumInput.addEventListener('change', syncOrdNum);
+            titleInput.addEventListener('input', syncTitle);
+            titleInput.addEventListener('change', syncTitle);
+
+            refreshState();
+        })();
+    </script>
 }
