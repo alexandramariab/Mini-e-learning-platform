@@ -83,7 +83,6 @@ public class CategoriesController : Controller
         return View(category);
     }
 
-    // post Edit
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name")] Category category)
@@ -109,6 +108,12 @@ public class CategoriesController : Controller
         if (existing == null)
         {
             return NotFound();
+        }
+
+        string currentName = existing.Name?.Trim() ?? string.Empty;
+        if (string.Equals(currentName, category.Name, StringComparison.Ordinal))
+        {
+            return View(category);
         }
 
         existing.Name = category.Name;
