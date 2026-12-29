@@ -3,17 +3,19 @@
 
 @{
     ViewBag.Title = "My Courses";
+    int currentPage = ViewBag.CurrentPage as int? ?? 1;
+    int totalPages = ViewBag.TotalPages as int? ?? 0;
+    var coursesList = Model?.ToList() ?? new List<Course>();
 }
 
-<div class="d-flex justify-content-center">
-    <a class="btn btn-primary btn-sm px-4 py-2" asp-area="" asp-controller="Courses" asp-action="Create">Add course</a>
+<div class="d-flex justify-content-center my-3">
+    <a class="btn btn-primary btn-sm px-4 py-2" asp-area="" asp-controller="Courses" asp-action="Create">
+        Add course
+    </a>
 </div>
 
-@if ((int)(ViewBag.TotalPages ?? 0) > 1)
+@if (totalPages > 1)
 {
-    int currentPage = (int)ViewBag.CurrentPage;
-    int totalPages = (int)ViewBag.TotalPages;
-
     <div class="d-flex justify-content-between align-items-center my-4" style="max-width: 1200px; margin-inline: auto;">
         <a asp-controller="Courses"
            asp-action="InstructorsCourses"
@@ -32,24 +34,23 @@
         </a>
     </div>
 }
-@if (Model.Any())
+
+@if (coursesList.Any())
 {
-    @foreach (var course in Model)
-    {
-        <partial name="_InstructorCard" model="course" />
-        <br />
-    }
+    <div class="d-flex flex-column gap-4" style="max-width: 1200px; margin-inline: auto;">
+        @foreach (var course in coursesList)
+        {
+            <partial name="_InstructorCard" model="course" />
+        }
+    </div>
 }
 else
 {
-    <p class="text-center text-muted"> You've got no courses yet.</p>
+    <p class="text-center text-muted my-4">You've got no courses yet.</p>
 }
 
-@if ((int)(ViewBag.TotalPages ?? 0) > 1)
+@if (totalPages > 1)
 {
-    int currentPage = (int)ViewBag.CurrentPage;
-    int totalPages = (int)ViewBag.TotalPages;
-
     <div class="d-flex justify-content-between align-items-center my-4" style="max-width: 1200px; margin-inline: auto;">
         <a asp-controller="Courses"
            asp-action="InstructorsCourses"
@@ -68,4 +69,3 @@ else
         </a>
     </div>
 }
-

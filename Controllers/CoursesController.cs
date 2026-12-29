@@ -344,12 +344,15 @@ public class CoursesController : Controller
         const int pageSize = 1;
         if (page < 1) page = 1;
 
-        var query = db.Courses.Include(c => c.Category)
-                              .Include(u => u.User)
-                              .Where(c => c.UserId == userId) // instructorul care a creat cursul
-                              .Include(c=>c.Lessons)
-                                .ThenInclude(c=>c.Blocks)
-                              .OrderBy(c => c.Title);
+        var query = db.Courses
+                    .Include(c => c.Category)
+                    .Include(c => c.User)
+                    .Include(c => c.Lessons)
+                        .ThenInclude(l => l.Blocks)
+                    .Include(c => c.Reviews)
+                        .ThenInclude(r => r.User)
+                    .Where(c => c.UserId == userId) // instructorul care a creat cursul
+                    .OrderBy(c => c.Title);
 
         var totalCount = await query.CountAsync();
         var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
