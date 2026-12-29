@@ -20,13 +20,28 @@
         return cleaned;
     };
 
-    const readControlValue = (el) => {
+    const readRadioGroupValue = (group, name) => {
+        const selector = name
+            ? `input[type="radio"][name="${name}"]:checked`
+            : 'input[type="radio"]:checked';
+        const checkedRadio = group.querySelector(selector);
+        if (!checkedRadio) return '';
+        const raw = Reflect.get(checkedRadio, 'value');
+        return raw === undefined || raw === null ? '' : String(raw);
+    };
+
+    const readControlValue = (group, el, kind) => {
+        if (kind === 'radio') {
+            const radioName = el ? String(Reflect.get(el, 'name') ?? '') : '';
+            return readRadioGroupValue(group, radioName);
+        }
+
         if (!el) return '';
 
         const tagName = String(Reflect.get(el, 'tagName') ?? '').toUpperCase();
         const typeAttr = String(Reflect.get(el, 'type') ?? '').toLowerCase();
 
-        if (tagName === 'INPUT' && (typeAttr === 'checkbox' || typeAttr === 'radio')) {
+        if (tagName === 'INPUT' && typeAttr === 'checkbox') {
             return Reflect.get(el, 'checked') ? 'true' : 'false';
         }
 
@@ -45,11 +60,16 @@
             return { control: quillContainer, kind: 'quill' };
         }
 
-        const standardControl = group.querySelector(
-            'input:not([type="hidden"]):not([type="file"]), textarea, select'
+        const radioInput = group.querySelector('input[type="radio"]');
+        if (radioInput) {
+            return { control: radioInput, kind: 'radio' };
+        }
+
+        const visibleControl = group.querySelector(
+            'input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, select'
         );
-        if (standardControl) {
-            return { control: standardControl, kind: 'standard' };
+        if (visibleControl) {
+            return { control: visibleControl, kind: 'standard' };
         }
 
         const hiddenControl = group.querySelector('input[type="hidden"]');
@@ -86,7 +106,8 @@
     };
 
     const initLiveEdit = () => {
-        const saveBtn = document.getElementById('saveChangesBtn');
+        const saveBtn = document.getElementById('saveChangesBtn')
+            || document.querySelector('[data-live-save]');
         const trackedGroups = Array.from(
             document.querySelectorAll('[data-track-field], [data-track-block]')
         );
@@ -100,8 +121,8 @@
             let initialValue = group.getAttribute('data-initial-value') ?? '';
             if (kind === 'quill') {
                 initialValue = normalizeHtml(initialValue);
-            } else if (!group.hasAttribute('data-initial-value') && control && kind === 'standard') {
-                initialValue = readControlValue(control);
+            } else if (!group.hasAttribute('data-initial-value') && control && kind !== 'file') {
+                initialValue = readControlValue(group, control, kind);
             }
 
             return {
@@ -174,13 +195,38 @@
                 return;
             }
 
+            if (item.kind === 'radio') {
+                const radioName = String(Reflect.get(item.control, 'name') ?? '');
+                const radios = Array.from(
+                    radioName
+                        ? item.group.querySelectorAll(`input[type="radio"][name="${radioName}"]`)
+                        : item.group.querySelectorAll('input[type="radio"]')
+                );
+
+                const syncRadio = () => {
+                    item.currentValue = readRadioGroupValue(item.group, radioName);
+                    refreshAll();
+                };
+
+                radios.forEach((radio) => {
+                    radio.addEventListener('change', syncRadio);
+                    radio.addEventListener('click', syncRadio);
+                });
+
+                return;
+            }
+
             const syncStandard = () => {
-                item.currentValue = readControlValue(item.control);
+                item.currentValue = readControlValue(item.group, item.control, item.kind);
                 refreshAll();
             };
 
             item.control.addEventListener('input', syncStandard);
             item.control.addEventListener('change', syncStandard);
+            item.group.addEventListener('click', () => {
+                setTimeout(syncStandard, 0);
+            });
+            item.group.addEventListener('keyup', syncStandard);
         });
 
         refreshAll();

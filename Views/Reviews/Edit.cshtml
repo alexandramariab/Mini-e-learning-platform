@@ -28,8 +28,8 @@
 
                 <!-- RATING (nemodificat = gri, modificat = verde) -->
                 <div class="mb-3 p-3 rounded-3 bg-light text-muted border border-secondary-subtle"
-                     data-track-group="rating"
-                     data-initial-rating="@(currentRating?.ToString() ?? "")">
+                     data-track-field="rating"
+                     data-initial-value="@(currentRating?.ToString() ?? "")">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <label class="form-label mb-0 fw-semibold">Rating (1 - 5)</label>
                         <span class="badge bg-success d-none" data-edited-badge>Edited</span>
@@ -70,8 +70,8 @@
 
                 <!-- TEXT (nemodificat = gri, modificat = verde) -->
                 <div class="mb-4 p-3 rounded-3 bg-light text-muted border border-secondary-subtle"
-                     data-track-group="text"
-                     data-initial-text="@initialText">
+                     data-track-field="text"
+                     data-initial-value="@initialText">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <label asp-for="Text" class="form-label mb-0 fw-semibold">Review comment</label>
                         <span class="badge bg-success d-none" data-edited-badge>Edited</span>
@@ -102,81 +102,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script>
-        // @@ts-nocheck
-        (function () {
-            const form = document.getElementById('editReviewForm');
-            const saveBtn = document.getElementById('saveChangesBtn');
-            const ratingGroup = document.querySelector('[data-track-group="rating"]');
-            const textGroup = document.querySelector('[data-track-group="text"]');
-            const textarea = document.getElementById('Text');
-
-            if (!form || !saveBtn || !ratingGroup || !textGroup || !textarea) return;
-
-            const initialRating = ratingGroup.getAttribute('data-initial-rating') ?? '';
-            const initialText = textGroup.getAttribute('data-initial-text') ?? '';
-            const ratingBadge = ratingGroup.querySelector('[data-edited-badge]');
-            const textBadge = textGroup.querySelector('[data-edited-badge]');
-
-            let isRatingModified = false;
-            let isTextModified = false;
-
-            const stateClasses = [
-                'bg-light',
-                'text-muted',
-                'border-secondary-subtle',
-                'bg-success-subtle',
-                'text-success-emphasis',
-                'border-success'
-            ];
-
-            const applyRatingState = () => {
-                ratingGroup.classList.remove(...stateClasses);
-                if (isRatingModified) {
-                    ratingGroup.classList.add('bg-success-subtle', 'text-success-emphasis', 'border-success');
-                    if (ratingBadge) ratingBadge.classList.remove('d-none');
-                } else {
-                    ratingGroup.classList.add('bg-light', 'text-muted', 'border-secondary-subtle');
-                    if (ratingBadge) ratingBadge.classList.add('d-none');
-                }
-            };
-
-            const applyTextState = () => {
-                textGroup.classList.remove(...stateClasses);
-                textarea.classList.remove(...stateClasses);
-
-                if (isTextModified) {
-                    textGroup.classList.add('bg-success-subtle', 'text-success-emphasis', 'border-success');
-                    textarea.classList.add('bg-success-subtle', 'text-success-emphasis', 'border-success');
-                    if (textBadge) textBadge.classList.remove('d-none');
-                } else {
-                    textGroup.classList.add('bg-light', 'text-muted', 'border-secondary-subtle');
-                    textarea.classList.add('bg-light', 'text-muted', 'border-secondary-subtle');
-                    if (textBadge) textBadge.classList.add('d-none');
-                }
-            };
-
-            const refreshState = () => {
-                const checkedRadio = ratingGroup.querySelector('input[type="radio"][name="Rating"]:checked');
-                const currentRating = checkedRadio ? (checkedRadio.getAttribute('value') ?? '') : '';
-                const currentText = textarea.value;
-
-                isRatingModified = currentRating !== initialRating;
-                isTextModified = currentText !== initialText;
-
-                applyRatingState();
-                applyTextState();
-
-                saveBtn.toggleAttribute('disabled', !(isRatingModified || isTextModified));
-            };
-
-            ratingGroup.querySelectorAll('input[type="radio"][name="Rating"]').forEach((radio) => {
-                radio.addEventListener('change', refreshState);
-            });
-
-            textarea.addEventListener('input', refreshState);
-
-            refreshState();
-        })();
-    </script>
+    <script src="~/js/live-edit.js" asp-append-version="true"></script>
 }
