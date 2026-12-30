@@ -10,87 +10,19 @@
 
 <div class="container-fluid py-4">
     <div class="row g-4">
-        <!-- MENIU LATERAL MAI LAT -->
+        <!-- MENIU LATERAL -->
         <aside class="col-12 col-md-5 col-lg-4 col-xl-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 p-xl-4">
-                <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Overview</div>
-                <div class="nav flex-column nav-pills gap-1">
-                    <a class="nav-link active rounded-3 text-nowrap"
-                       asp-controller="Admin"
-                       asp-action="Index">
-                        <i class="bi bi-speedometer2 me-2"></i>Dashboard
-                    </a>
-                </div>
-
-                <hr class="my-3" />
-
-                <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Content &amp; Moderation</div>
-                <div class="nav flex-column nav-pills gap-1">
-                    <a class="nav-link text-dark rounded-3 d-flex justify-content-between align-items-center gap-2"
-                       asp-controller="Moderation"
-                       asp-action="Index">
-                        <span class="text-truncate"><i class="bi bi-shield-check me-2"></i>Course moderation</span>
-                        @if (pendingCoursesCount > 0)
-                        {
-                            <span class="badge rounded-pill text-bg-warning flex-shrink-0">@pendingCoursesCount</span>
-                        }
-                    </a>
-                    <a class="nav-link text-dark rounded-3 text-nowrap"
-                       asp-controller="Courses"
-                       asp-action="Index">
-                        <i class="bi bi-journal-bookmark me-2"></i>All Courses
-                    </a>
-                    <a class="nav-link text-dark rounded-3 text-nowrap"
-                       asp-controller="Categories"
-                       asp-action="Index">
-                        <i class="bi bi-tags me-2"></i>Categories
-                    </a>
-                    <a class="nav-link text-dark rounded-3 text-nowrap"
-                       asp-controller="Reviews"
-                       asp-action="Index">
-                        <i class="bi bi-chat-left-text me-2"></i>Manage Reviews
-                    </a>
-                </div>
-
-                <hr class="my-3" />
-
-                <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Users &amp; Requests</div>
-                <div class="nav flex-column nav-pills gap-1">
-                    <a class="nav-link text-dark rounded-3 text-nowrap"
-                       asp-controller="Admin"
-                       asp-action="Users">
-                        <i class="bi bi-people me-2"></i>All Users
-                    </a>
-                    <a class="nav-link text-dark rounded-3 d-flex justify-content-between align-items-center gap-2"
-                       asp-controller="InstructorRequests"
-                       asp-action="Index">
-                        <span class="text-truncate"><i class="bi bi-person-plus me-2"></i>Instructor Requests</span>
-                        @if (pendingRequestsCount > 0)
-                        {
-                            <span class="badge rounded-pill text-bg-warning flex-shrink-0">@pendingRequestsCount</span>
-                        }
-                    </a>
-                </div>
-
-                <hr class="my-3" />
-
-                <div class="nav flex-column nav-pills gap-1">
-                    <a class="nav-link text-dark rounded-3 text-nowrap"
-                       asp-controller="Courses"
-                       asp-action="InstructorsCourses">
-                        <i class="bi bi-easel me-2"></i>My courses
-                    </a>
-                </div>
-            </div>
+            <partial name="_AdminSidebar" />
         </aside>
 
-        <!-- CONTINUT PRINCIPAL: CARDURI STATISTICE -->
+        <!-- CONTINUT PRINCIPAL -->
         <main class="col-12 col-md-7 col-lg-8 col-xl-9">
             <div class="mb-4">
                 <h1 class="h3 fw-bold mb-1">Admin Dashboard</h1>
                 <p class="text-muted mb-0">Platform overview. Select a section from the left menu to manage.</p>
             </div>
 
+            <!-- CARDURI STATISTICE -->
             <div class="row g-3 g-md-4">
                 <div class="col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm rounded-4 h-100 p-3 p-xl-4">
@@ -122,6 +54,52 @@
                         <div class="display-6 fw-bold mt-2">@lessonsCount</div>
                         <div class="small text-muted mt-1">Total lessons</div>
                     </div>
+                </div>
+            </div>
+
+            <div class="row g-3 g-md-4 mt-1">
+                <div class="col-md-6">
+                    <a class="text-decoration-none d-block h-100"
+                       asp-controller="Moderation"
+                       asp-action="Index">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 p-3 p-xl-4 @(pendingCoursesCount > 0 ? "bg-warning-subtle" : "bg-success-subtle")">
+                            <div class="text-muted small fw-semibold">TODO</div>
+                            @if (pendingCoursesCount > 0)
+                            {
+                                <div class="h4 fw-bold text-dark mt-2 mb-1">
+                                    Check @pendingCoursesCount @(pendingCoursesCount == 1 ? "course" : "courses")
+                                </div>
+                                <div class="small text-muted">Courses waiting for moderation</div>
+                            }
+                            else
+                            {
+                                <div class="h4 fw-bold text-dark mt-2 mb-1">All done</div>
+                                <div class="small text-muted">No courses waiting for moderation</div>
+                            }
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6">
+                    <a class="text-decoration-none d-block h-100"
+                       asp-controller="InstructorRequests"
+                       asp-action="Index">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 p-3 p-xl-4 @(pendingRequestsCount > 0 ? "bg-info-subtle" : "bg-success-subtle")">
+                            <div class="text-muted small fw-semibold">TODO</div>
+                            @if (pendingRequestsCount > 0)
+                            {
+                                <div class="h4 fw-bold text-dark mt-2 mb-1">
+                                    Check @pendingRequestsCount @(pendingRequestsCount == 1 ? "request" : "requests")
+                                </div>
+                                <div class="small text-muted">Pending instructor requests</div>
+                            }
+                            else
+                            {
+                                <div class="h4 fw-bold text-dark mt-2 mb-1">All done</div>
+                                <div class="small text-muted">No pending instructor requests</div>
+                            }
+                        </div>
+                    </a>
                 </div>
             </div>
         </main>
