@@ -29,7 +29,7 @@
                         @if (User.IsInRole("Student"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Courses" asp-action="Wishlist">My wishlist</a>
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Courses" asp-action="MyCourses">My courses</a>
                             </li>
                         }
                         @if(User.IsInRole("Admin")){

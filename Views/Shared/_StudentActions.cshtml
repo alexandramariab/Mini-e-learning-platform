@@ -13,8 +13,8 @@
     // D1-20
     bool isInWishlist = userId != null && Model.Wishlists.Any(w => w.UserId == userId);
     var currentPage = Context.Request.Path + Context.Request.QueryString;
-    // D1-21: true on the "My wishlist" page
-    bool isWishlistPage = ViewContext.RouteData.Values["action"]?.ToString() == "Wishlist";
+    // D1-21, D1-22: true on the "My courses" page of the student
+    bool isWishlistPage = ViewContext.RouteData.Values["action"]?.ToString() == "MyCourses";
 
     if (isEnrolled)
     {
