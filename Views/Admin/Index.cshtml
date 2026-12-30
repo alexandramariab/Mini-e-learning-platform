@@ -1,0 +1,129 @@
+﻿@{
+    ViewBag.Title = "Admin Dashboard";
+    int studentsCount = ViewBag.StudentsCount ?? 0;
+    int instructorsCount = ViewBag.InstructorsCount ?? 0;
+    int coursesCount = ViewBag.CoursesCount ?? 0;
+    int lessonsCount = ViewBag.LessonsCount ?? 0;
+    int pendingCoursesCount = ViewBag.PendingCoursesCount ?? 0;
+    int pendingRequestsCount = ViewBag.PendingRequestsCount ?? 0;
+}
+
+<div class="container-fluid py-4">
+    <div class="row g-4">
+        <!-- MENIU LATERAL MAI LAT -->
+        <aside class="col-12 col-md-5 col-lg-4 col-xl-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 p-xl-4">
+                <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Overview</div>
+                <div class="nav flex-column nav-pills gap-1">
+                    <a class="nav-link active rounded-3 text-nowrap"
+                       asp-controller="Admin"
+                       asp-action="Index">
+                        <i class="bi bi-speedometer2 me-2"></i>Dashboard
+                    </a>
+                </div>
+
+                <hr class="my-3" />
+
+                <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Content &amp; Moderation</div>
+                <div class="nav flex-column nav-pills gap-1">
+                    <a class="nav-link text-dark rounded-3 d-flex justify-content-between align-items-center gap-2"
+                       asp-controller="Moderation"
+                       asp-action="Index">
+                        <span class="text-truncate"><i class="bi bi-shield-check me-2"></i>Course moderation</span>
+                        @if (pendingCoursesCount > 0)
+                        {
+                            <span class="badge rounded-pill text-bg-warning flex-shrink-0">@pendingCoursesCount</span>
+                        }
+                    </a>
+                    <a class="nav-link text-dark rounded-3 text-nowrap"
+                       asp-controller="Courses"
+                       asp-action="Index">
+                        <i class="bi bi-journal-bookmark me-2"></i>All Courses
+                    </a>
+                    <a class="nav-link text-dark rounded-3 text-nowrap"
+                       asp-controller="Categories"
+                       asp-action="Index">
+                        <i class="bi bi-tags me-2"></i>Categories
+                    </a>
+                    <a class="nav-link text-dark rounded-3 text-nowrap"
+                       asp-controller="Reviews"
+                       asp-action="Index">
+                        <i class="bi bi-chat-left-text me-2"></i>Manage Reviews
+                    </a>
+                </div>
+
+                <hr class="my-3" />
+
+                <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Users &amp; Requests</div>
+                <div class="nav flex-column nav-pills gap-1">
+                    <a class="nav-link text-dark rounded-3 text-nowrap"
+                       asp-controller="Admin"
+                       asp-action="Users">
+                        <i class="bi bi-people me-2"></i>All Users
+                    </a>
+                    <a class="nav-link text-dark rounded-3 d-flex justify-content-between align-items-center gap-2"
+                       asp-controller="InstructorRequests"
+                       asp-action="Index">
+                        <span class="text-truncate"><i class="bi bi-person-plus me-2"></i>Instructor Requests</span>
+                        @if (pendingRequestsCount > 0)
+                        {
+                            <span class="badge rounded-pill text-bg-warning flex-shrink-0">@pendingRequestsCount</span>
+                        }
+                    </a>
+                </div>
+
+                <hr class="my-3" />
+
+                <div class="nav flex-column nav-pills gap-1">
+                    <a class="nav-link text-dark rounded-3 text-nowrap"
+                       asp-controller="Courses"
+                       asp-action="InstructorsCourses">
+                        <i class="bi bi-easel me-2"></i>My courses
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CONTINUT PRINCIPAL: CARDURI STATISTICE -->
+        <main class="col-12 col-md-7 col-lg-8 col-xl-9">
+            <div class="mb-4">
+                <h1 class="h3 fw-bold mb-1">Admin Dashboard</h1>
+                <p class="text-muted mb-0">Platform overview. Select a section from the left menu to manage.</p>
+            </div>
+
+            <div class="row g-3 g-md-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card border-0 shadow-sm rounded-4 h-100 p-3 p-xl-4">
+                        <div class="text-muted small fw-semibold">Students</div>
+                        <div class="display-6 fw-bold mt-2">@studentsCount</div>
+                        <div class="small text-muted mt-1">Registered students</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card border-0 shadow-sm rounded-4 h-100 p-3 p-xl-4">
+                        <div class="text-muted small fw-semibold">Instructors</div>
+                        <div class="display-6 fw-bold mt-2">@instructorsCount</div>
+                        <div class="small text-muted mt-1">Active instructors</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card border-0 shadow-sm rounded-4 h-100 p-3 p-xl-4">
+                        <div class="text-muted small fw-semibold">Courses</div>
+                        <div class="display-6 fw-bold mt-2">@coursesCount</div>
+                        <div class="small text-muted mt-1">Total courses</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card border-0 shadow-sm rounded-4 h-100 p-3 p-xl-4">
+                        <div class="text-muted small fw-semibold">Lessons</div>
+                        <div class="display-6 fw-bold mt-2">@lessonsCount</div>
+                        <div class="small text-muted mt-1">Total lessons</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>

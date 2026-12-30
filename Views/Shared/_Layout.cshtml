@@ -36,26 +36,16 @@
                                 <a class="nav-link text-dark" asp-area="" asp-controller="InstructorRequests" asp-action="Create">Become an instructor</a>
                             </li>
                         }
-                        @if(User.IsInRole("Admin")){
+                        @if (User.IsInRole("Admin"))
+                        {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Categories" asp-action="Index">Categories</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Moderation" asp-action="Index">Course moderation</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Courses" asp-action="Index">All Courses</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Reviews"
-                                   asp-action="Index">
-                                   Manage Reviews
+                                <a class="nav-link text-dark fw-semibold" asp-area="" asp-controller="Admin" asp-action="Index">
+                                    <i class="bi bi-shield-lock me-1"></i>Admin
                                 </a>
                             </li>
                         }
                         @if (User.IsInRole("Instructor") || User.IsInRole("Admin"))
-                        {  
+                        {
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="Courses" asp-action="InstructorsCourses">My courses</a>
                             </li>

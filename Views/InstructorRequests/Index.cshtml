@@ -1,0 +1,124 @@
+﻿@model IEnumerable<MiniELearning.Models.InstructorRequest>
+@using MiniELearning.Models
+
+@{
+    ViewBag.Title = "Instructor Requests";
+    var selectedStatus = ViewBag.SelectedStatus as Status?;
+}
+
+<div class="container my-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Instructor Requests</h1>
+            <p class="text-muted mb-0">Review and manage student requests to become instructors.</p>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="Filter by status">
+            <a asp-action="Index"
+               class="btn btn-sm @(selectedStatus == null ? "btn-primary" : "btn-outline-primary")">
+                All
+            </a>
+            <a asp-action="Index"
+               asp-route-status="@Status.Pending"
+               class="btn btn-sm @(selectedStatus == Status.Pending ? "btn-primary" : "btn-outline-primary")">
+                Pending
+            </a>
+            <a asp-action="Index"
+               asp-route-status="@Status.Approved"
+               class="btn btn-sm @(selectedStatus == Status.Approved ? "btn-primary" : "btn-outline-primary")">
+                Approved
+            </a>
+            <a asp-action="Index"
+               asp-route-status="@Status.Rejected"
+               class="btn btn-sm @(selectedStatus == Status.Rejected ? "btn-primary" : "btn-outline-primary")">
+                Rejected
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMsg)
+    {
+        <div class="alert alert-success" role="alert">@successMsg</div>
+    }
+    @if (TempData["InfoMessage"] is string infoMsg)
+    {
+        <div class="alert alert-info" role="alert">@infoMsg</div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body text-center py-5 text-muted">
+                No instructor requests found for this filter.
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>User</th>
+                            <th>Message</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            var badgeClass = item.Status switch
+                            {
+                                Status.Approved => "text-bg-success",
+                                Status.Rejected => "text-bg-danger",
+                                _ => "text-bg-warning"
+                            };
+
+                            <tr>
+                                <td class="fw-medium">
+                                    @(item.User?.UserName ?? item.User?.Email ?? item.UserId)
+                                </td>
+                                <td style="max-width: 420px;">
+                                    <div class="text-break">@item.Message</div>
+                                </td>
+                                <td class="text-nowrap small text-muted">
+                                    @item.RequestDate.ToString("dd MMM yyyy, HH:mm")
+                                </td>
+                                <td>
+                                    <span class="badge @badgeClass">@item.Status</span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @if (item.Status == Status.Pending)
+                                    {
+                                        <div class="d-inline-flex gap-1">
+                                            <form asp-action="Approve" asp-route-id="@item.Id" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-sm btn-success">
+                                                    <i class="bi bi-check-lg me-1"></i>Approve
+                                                </button>
+                                            </form>
+
+                                            <form asp-action="Reject" asp-route-id="@item.Id" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-x-lg me-1"></i>Reject
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="small text-muted">Processed</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

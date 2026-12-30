@@ -1,0 +1,62 @@
+﻿<div class="card border-0 shadow-sm rounded-4 p-3 p-xl-4">
+    <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Overview</div>
+    <div class="nav flex-column nav-pills gap-1">
+        <a class="nav-link rounded-3 text-nowrap @(isOverview ? "active" : "text-dark")"
+           asp-controller="Admin" asp-action="Index">
+            <i class="bi bi-speedometer2 me-2"></i>Dashboard
+        </a>
+    </div>
+
+    <hr class="my-3" />
+
+    <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Content & Moderation</div>
+    <div class="nav flex-column nav-pills gap-1">
+        <a class="nav-link rounded-3 d-flex justify-content-between align-items-center gap-2 @(isModeration ? "active" : "text-dark")"
+           asp-controller="Moderation" asp-action="Index">
+            <span class="text-truncate"><i class="bi bi-shield-check me-2"></i>Course moderation</span>
+            @if (pendingCoursesCount > 0)
+            {
+                <span class="badge rounded-pill flex-shrink-0 @(isModeration ? "text-bg-light text-dark" : "text-bg-warning")">@pendingCoursesCount</span>
+            }
+        </a>
+        <a class="nav-link rounded-3 text-nowrap @(isCourses ? "active" : "text-dark")"
+           asp-controller="Courses" asp-action="Index">
+            <i class="bi bi-journal-bookmark me-2"></i>All Courses
+        </a>
+        <a class="nav-link rounded-3 text-nowrap @(isCategories ? "active" : "text-dark")"
+           asp-controller="Categories" asp-action="Index">
+            <i class="bi bi-tags me-2"></i>Categories
+        </a>
+        <a class="nav-link rounded-3 text-nowrap @(isReviews ? "active" : "text-dark")"
+           asp-controller="Reviews" asp-action="Index">
+            <i class="bi bi-chat-left-text me-2"></i>Manage Reviews
+        </a>
+    </div>
+
+    <hr class="my-3" />
+
+    <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Users & Requests</div>
+    <div class="nav flex-column nav-pills gap-1">
+        <a class="nav-link rounded-3 text-nowrap @(isUsers ? "active" : "text-dark")"
+           asp-controller="Admin" asp-action="Users">
+            <i class="bi bi-people me-2"></i>All Users
+        </a>
+        <a class="nav-link rounded-3 d-flex justify-content-between align-items-center gap-2 @(isRequests ? "active" : "text-dark")"
+           asp-controller="InstructorRequests" asp-action="Index">
+            <span class="text-truncate"><i class="bi bi-person-plus me-2"></i>Instructor Requests</span>
+            @if (pendingRequestsCount > 0)
+            {
+                <span class="badge rounded-pill flex-shrink-0 @(isRequests ? "text-bg-light text-dark" : "text-bg-warning")">@pendingRequestsCount</span>
+            }
+        </a>
+    </div>
+
+    <hr class="my-3" />
+
+    <div class="nav flex-column nav-pills gap-1">
+        <a class="nav-link rounded-3 text-nowrap @(isMyCourses ? "active" : "text-dark")"
+           asp-controller="Courses" asp-action="InstructorsCourses">
+            <i class="bi bi-easel me-2"></i>My courses
+        </a>
+    </div>
+</div>
