@@ -6,6 +6,7 @@
     int currentPage = ViewBag.CurrentPage ?? 1;
     int totalPages = ViewBag.TotalPages ?? 1;
     string? search = ViewBag.Search; // D1-27
+    Level? level = ViewBag.Level; // D1-28
 }
 
 @if (ViewBag.CategoryName != null)
@@ -18,19 +19,29 @@ else
 }
 <br />
 
-<!-- D1-27: search by title, inside the selected category -->
-<form method="get" asp-controller="Home" asp-action="Index" class="d-flex gap-2 mx-auto mb-4" style="max-width: 600px;">
-    @if (ViewBag.CategoryId != null)
-    {
-        <input type="hidden" name="categoryId" value="@ViewBag.CategoryId" />
-    }
-    <input type="search" name="search" value="@search" class="form-control" maxlength="100"
-           placeholder="Search courses by title" aria-label="Search courses by title" />
-    <button type="submit" class="btn btn-primary">Search</button>
-    @if (!string.IsNullOrEmpty(search))
-    {
-        <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index" asp-route-categoryId="@ViewBag.CategoryId">Clear</a>
-    }
+<!-- D1-27, D1-28: search by title, category and level, all together -->
+<form method="get" asp-controller="Home" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-12 col-lg">
+        <input type="search" name="search" value="@search" class="form-control" maxlength="100"
+               placeholder="Search courses by title" aria-label="Search courses by title" />
+    </div>
+    <div class="col-6 col-lg-3">
+        <select name="categoryId" class="form-select" aria-label="Category" asp-items="ViewBag.Categories">
+            <option value="">All categories</option>
+        </select>
+    </div>
+    <div class="col-6 col-lg-2">
+        <select name="level" class="form-select" aria-label="Level" asp-items="ViewBag.Levels">
+            <option value="">All levels</option>
+        </select>
+    </div>
+    <div class="col-12 col-lg-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Search</button>
+        @if (!string.IsNullOrEmpty(search) || ViewBag.CategoryId != null || level != null)
+        {
+            <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Clear</a>
+        }
+    </div>
 </form>
 
 @{
@@ -50,6 +61,10 @@ else if (!string.IsNullOrEmpty(search))
 {
     <p class="text-center text-muted">No courses found for "@search".</p>
 }
+else if (level != null)
+{
+    <p class="text-center text-muted">No courses match the selected filters.</p>
+}
 else
 {
     <p class="text-center text-muted">
@@ -63,7 +78,7 @@ else
     <nav aria-label="Page navigation example" class="d-flex justify-content-center mt-4">
         <ul class="pagination">
             <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
-                <a class="page-link" asp-action="Index" asp-route-categoryId="@ViewBag.CategoryId" asp-route-search="@search" asp-route-page="@(currentPage - 1)" aria-label="Previous">
+                <a class="page-link" asp-action="Index" asp-route-categoryId="@ViewBag.CategoryId" asp-route-level="@level" asp-route-search="@search" asp-route-page="@(currentPage - 1)" aria-label="Previous">
                     <span aria-hidden="true">&laquo;</span>
                 </a>
             </li>
@@ -71,12 +86,12 @@ else
             @for (int i = 1; i <= totalPages; i++)
             {
                 <li class="page-item @(i == currentPage ? "active" : "")">
-                    <a class="page-link" asp-action="Index" asp-route-categoryId="@ViewBag.CategoryId" asp-route-search="@search" asp-route-page="@i">@i</a>
+                    <a class="page-link" asp-action="Index" asp-route-categoryId="@ViewBag.CategoryId" asp-route-level="@level" asp-route-search="@search" asp-route-page="@i">@i</a>
                 </li>
             }
 
             <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
-                <a class="page-link" asp-action="Index" asp-route-categoryId="@ViewBag.CategoryId" asp-route-search="@search" asp-route-page="@(currentPage + 1)" aria-label="Next">
+                <a class="page-link" asp-action="Index" asp-route-categoryId="@ViewBag.CategoryId" asp-route-level="@level" asp-route-search="@search" asp-route-page="@(currentPage + 1)" aria-label="Next">
                     <span aria-hidden="true">&raquo;</span>
                 </a>
             </li>
