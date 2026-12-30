@@ -1,0 +1,89 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MiniELearning.Data;
+using MiniELearning.Models;
+
+namespace MiniELearning.Controllers;
+
+// D1-23: only the students can ask to become instructors
+[Authorize(Roles = "Student")]
+public class InstructorRequestsController : Controller
+{
+    private readonly ApplicationDbContext db;
+    private readonly UserManager<ApplicationUser> _userManager;
+
+    public InstructorRequestsController(ApplicationDbContext context,
+                                        UserManager<ApplicationUser> userManager)
+    {
+        db = context;
+        _userManager = userManager;
+    }
+
+    // GET: the form, or the status of the request already sent
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        ViewBag.LastRequest = await GetLastRequestAsync();
+        return View(new InstructorRequest());
+    }
+
+    // POST: only the message comes from the form
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create([Bind("Message")] InstructorRequest request)
+    {
+        var lastRequest = await GetLastRequestAsync();
+        if (lastRequest?.Status == Status.Pending)
+        {
+            TempData["InfoMessage"] = "You already have a request waiting for an answer.";
+            return RedirectToAction("Create");
+        }
+
+        // set here, not in the form
+        ModelState.Remove(nameof(InstructorRequest.UserId));
+        request.UserId = _userManager.GetUserId(User)!;
+        request.RequestDate = DateTime.Now;
+        request.Status = Status.Pending;
+
+        // the spaces at the beginning and at the end do not count
+        request.Message = request.Message?.Trim() ?? string.Empty;
+        if (ModelState.IsValid && request.Message.Length < 20)
+        {
+            ModelState.AddModelError("Message", "The message must have between 20 and 1000 characters.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.LastRequest = lastRequest;
+            return View(request);
+        }
+
+        db.InstructorRequests.Add(request);
+
+        try
+        {
+            await db.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Your request was sent. An administrator will review it soon.";
+        }
+        catch (DbUpdateException)
+        {
+            // double click: the other request has already saved it
+            TempData["InfoMessage"] = "You already have a request waiting for an answer.";
+        }
+
+        return RedirectToAction("Create");
+    }
+
+    // the newest request of the logged in student, or null
+    private async Task<InstructorRequest?> GetLastRequestAsync()
+    {
+        var userId = _userManager.GetUserId(User);
+
+        return await db.InstructorRequests
+                       .Where(r => r.UserId == userId)
+                       .OrderByDescending(r => r.Id)
+                       .FirstOrDefaultAsync();
+    }
+}
