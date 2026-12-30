@@ -325,6 +325,38 @@ namespace MiniELearning.Data.Migrations
                     b.ToTable("Enrollments");
                 });
 
+            modelBuilder.Entity("MiniELearning.Models.InstructorRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("RequestDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 0");
+
+                    b.ToTable("InstructorRequests");
+                });
+
             modelBuilder.Entity("MiniELearning.Models.Lesson", b =>
                 {
                     b.Property<int>("Id")
@@ -528,6 +560,17 @@ namespace MiniELearning.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MiniELearning.Models.InstructorRequest", b =>
+                {
+                    b.HasOne("MiniELearning.Models.ApplicationUser", "User")
+                        .WithMany("InstructorRequests")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("MiniELearning.Models.Lesson", b =>
                 {
                     b.HasOne("MiniELearning.Models.Course", "Course")
@@ -593,6 +636,8 @@ namespace MiniELearning.Data.Migrations
                     b.Navigation("Courses");
 
                     b.Navigation("Enrollments");
+
+                    b.Navigation("InstructorRequests");
 
                     b.Navigation("Wishlists");
                 });

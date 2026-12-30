@@ -13,6 +13,7 @@ namespace MiniELearning.Data
         public DbSet<Enrollment> Enrollments { get; set; } // D1-16
         public DbSet<Wishlist> Wishlists { get; set; } // D1-20
         public DbSet<Review> Reviews { get; set; } // D2-23
+        public DbSet<InstructorRequest> InstructorRequests { get; set; } // D1-23
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -58,6 +59,18 @@ namespace MiniELearning.Data
                 .WithMany()
                 .HasForeignKey(r => r.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // D1-23: one user can send many requests
+            modelBuilder.Entity<InstructorRequest>()
+                .HasOne(r => r.User)
+                .WithMany(u => u.InstructorRequests)
+                .HasForeignKey(r => r.UserId);
+
+            // D1-23: only one Pending (0) request for each user
+            modelBuilder.Entity<InstructorRequest>()
+                .HasIndex(r => r.UserId)
+                .IsUnique()
+                .HasFilter("[Status] = 0");
         }
     }
 }
