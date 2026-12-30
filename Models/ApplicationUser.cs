@@ -18,5 +18,7 @@ namespace MiniELearning.Models
         public virtual ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
         // D1-20: the courses saved in the student's wishlist
         public virtual ICollection<Wishlist> Wishlists { get; set; } = new List<Wishlist>();
+        // D1-23: the requests for the instructor role
+        public virtual ICollection<InstructorRequest> InstructorRequests { get; set; } = new List<InstructorRequest>();
     }
 }
