@@ -1,0 +1,147 @@
+﻿@model IEnumerable<MiniELearning.Models.InstructorRequest>
+@using MiniELearning.Models
+
+@{
+    ViewBag.Title = "Instructor Requests";
+    var selectedStatus = ViewBag.SelectedStatus as Status?;
+}
+
+<div class="container-fluid py-4">
+    <div class="row g-4">
+        <!-- MENIU LATERAL -->
+        <aside class="col-12 col-md-5 col-lg-4 col-xl-3">
+            <partial name="_AdminSidebar" />
+        </aside>
+
+
+        <main class="col-12 col-md-7 col-lg-8 col-xl-9">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Instructor Requests</h1>
+                    <p class="text-muted mb-0">Review and manage student requests to become instructors.</p>
+                </div>
+
+                <div class="btn-group shadow-sm" role="group" aria-label="Filter by status">
+                    <a asp-action="Index"
+                       class="btn btn-sm px-3 @(selectedStatus == null ? "btn-primary" : "btn-outline-secondary bg-white text-dark")">
+                        All
+                    </a>
+                    <a asp-action="Index"
+                       asp-route-status="@Status.Pending"
+                       class="btn btn-sm px-3 @(selectedStatus == Status.Pending ? "btn-primary" : "btn-outline-secondary bg-white text-dark")">
+                        Pending
+                    </a>
+                    <a asp-action="Index"
+                       asp-route-status="@Status.Approved"
+                       class="btn btn-sm px-3 @(selectedStatus == Status.Approved ? "btn-primary" : "btn-outline-secondary bg-white text-dark")">
+                        Approved
+                    </a>
+                    <a asp-action="Index"
+                       asp-route-status="@Status.Rejected"
+                       class="btn btn-sm px-3 @(selectedStatus == Status.Rejected ? "btn-primary" : "btn-outline-secondary bg-white text-dark")">
+                        Rejected
+                    </a>
+                </div>
+            </div>
+
+            @if (TempData["SuccessMessage"] is string successMsg)
+            {
+                <div class="alert alert-success border-0 shadow-sm rounded-4 mb-4" role="alert">
+                    <i class="bi bi-check-circle me-2"></i>@successMsg
+                </div>
+            }
+            @if (TempData["InfoMessage"] is string infoMsg)
+            {
+                <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4" role="alert">
+                    <i class="bi bi-info-circle me-2"></i>@infoMsg
+                </div>
+            }
+
+            @if (!Model.Any())
+            {
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-3 d-block mb-2 opacity-50"></i>
+                        No instructor requests found for this filter.
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="accordion d-flex flex-column gap-3" id="instructorRequestsAccordion">
+                    @foreach (var item in Model)
+                    {
+                        var collapseId = $"requestCollapse_{item.Id}";
+                        var headingId = $"requestHeading_{item.Id}";
+                        var fullName = $"{item.User?.FirstName} {item.User?.LastName}".Trim();
+                        var displayName = !string.IsNullOrWhiteSpace(fullName)
+                            ? fullName
+                            : (item.User?.UserName ?? item.UserId);
+
+                        <div class="accordion-item border-0 shadow-sm rounded-4 overflow-hidden">
+                            <div class="accordion-header" id="@headingId">
+                                <div class="d-flex justify-content-between align-items-start gap-3 p-3 p-md-4 bg-white">
+                                    <button class="accordion-button collapsed p-0 bg-transparent shadow-none flex-grow-1 text-start align-items-start"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#@collapseId"
+                                            aria-expanded="false"
+                                            aria-controls="@collapseId">
+                                        <div class="pe-3">
+                                            <div class="fw-bold fs-6 text-dark mb-1">@displayName</div>
+                                            <div class="text-body small text-break">Reason: @item.Message</div>
+                                        </div>
+                                    </button>
+
+                                    <div class="flex-shrink-0">
+                                        @if (item.Status == Status.Pending)
+                                        {
+                                            <div class="d-flex flex-column gap-2" style="min-width: 110px;">
+                                                <form asp-action="Approve" asp-route-id="@item.Id" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-sm btn-success rounded-3 w-100">
+                                                        <i class="bi bi-check-lg me-1"></i>Approve
+                                                    </button>
+                                                </form>
+
+                                                <form asp-action="Reject" asp-route-id="@item.Id" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 w-100">
+                                                        <i class="bi bi-x-lg me-1"></i>Reject
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-muted">Processed</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="@collapseId"
+                                 class="accordion-collapse collapse"
+                                 aria-labelledby="@headingId"
+                                 data-bs-parent="#instructorRequestsAccordion">
+                                <div class="accordion-body border-top bg-light-subtle px-4 py-3">
+                                    <div class="row g-3 small">
+                                        <div class="col-sm-6">
+                                            <span class="text-muted fw-semibold d-block">Email</span>
+                                            <span class="text-dark">@(item.User?.Email ?? "N/A")</span>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <span class="text-muted fw-semibold d-block">Date</span>
+                                            <span class="text-dark">@item.RequestDate.ToString("dd MMM yyyy, HH:mm")</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </main>
+    </div>
+</div>
+

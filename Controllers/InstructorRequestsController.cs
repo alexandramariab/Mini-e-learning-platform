@@ -7,8 +7,7 @@ using MiniELearning.Models;
 
 namespace MiniELearning.Controllers;
 
-// D1-23: only the students can ask to become instructors
-[Authorize(Roles = "Student")]
+[Authorize]
 public class InstructorRequestsController : Controller
 {
     private readonly ApplicationDbContext db;
@@ -23,6 +22,8 @@ public class InstructorRequestsController : Controller
 
     // GET: the form, or the status of the request already sent
     [HttpGet]
+    // D1-23: only the students can ask to become instructors
+    [Authorize(Roles = "Student")]
     public async Task<IActionResult> Create()
     {
         ViewBag.LastRequest = await GetLastRequestAsync();
@@ -32,6 +33,8 @@ public class InstructorRequestsController : Controller
     // POST: only the message comes from the form
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // D1-23: only the students can ask to become instructors
+    [Authorize(Roles = "Student")]
     public async Task<IActionResult> Create([Bind("Message")] InstructorRequest request)
     {
         var lastRequest = await GetLastRequestAsync();
@@ -86,4 +89,27 @@ public class InstructorRequestsController : Controller
                        .OrderByDescending(r => r.Id)
                        .FirstOrDefaultAsync();
     }
+
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Index(Status? status = null)
+    {
+        var query = db.InstructorRequests
+                                    .Include(r => r.User)
+                                    .AsQueryable();
+
+        if (status.HasValue)
+        {
+            query = query.Where(r => r.Status == status.Value);
+        }
+
+        var requests = await query
+                            .OrderBy(r => r.Status != Status.Pending)
+                            .ThenByDescending(r => r.RequestDate)
+                            .ToListAsync();
+
+        ViewBag.SelectedStatus = status;
+        return View(requests);
+    }
+
 }

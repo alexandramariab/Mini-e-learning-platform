@@ -1,0 +1,85 @@
+﻿@using MiniELearning.Models
+@{
+    string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    bool isOverview = currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase)
+                   && currentAction.Equals("Index", StringComparison.OrdinalIgnoreCase);
+
+    bool isUsers = currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase)
+                && currentAction.Equals("Users", StringComparison.OrdinalIgnoreCase);
+
+    bool isModeration = currentController.Equals("Moderation", StringComparison.OrdinalIgnoreCase);
+
+    bool isCourses = currentController.Equals("Courses", StringComparison.OrdinalIgnoreCase)
+                  && currentAction.Equals("Index", StringComparison.OrdinalIgnoreCase);
+
+    bool isCategories = currentController.Equals("Categories", StringComparison.OrdinalIgnoreCase);
+
+    bool isReviews = currentController.Equals("Reviews", StringComparison.OrdinalIgnoreCase);
+
+    bool isRequests = currentController.Equals("InstructorRequests", StringComparison.OrdinalIgnoreCase);
+
+    bool isMyCourses = currentController.Equals("Courses", StringComparison.OrdinalIgnoreCase)
+                    && currentAction.Equals("InstructorsCourses", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-3 p-xl-4">
+    <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Overview</div>
+    <div class="nav flex-column nav-pills gap-1">
+        <a class="nav-link rounded-3 text-nowrap @(isOverview ? "active" : "text-dark")"
+           aria-current="@(isOverview ? "page" : null)"
+           asp-controller="Admin"
+           asp-action="Index">
+            <i class="bi bi-speedometer2 me-2"></i>Dashboard
+        </a>
+    </div>
+
+    <hr class="my-3" />
+
+    <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Content &amp; Moderation</div>
+    <div class="nav flex-column nav-pills gap-1">
+        <a class="nav-link rounded-3 d-flex justify-content-between align-items-center gap-2 @(isModeration ? "active" : "text-dark")"
+           aria-current="@(isModeration ? "page" : null)"
+           asp-controller="Moderation"
+           asp-action="Index">
+            <span class="text-truncate"><i class="bi bi-shield-check me-2"></i>Course moderation</span>
+        </a>
+        <a class="nav-link rounded-3 text-nowrap @(isCourses ? "active" : "text-dark")"
+           aria-current="@(isCourses ? "page" : null)"
+           asp-controller="Courses"
+           asp-action="Index">
+            <i class="bi bi-journal-bookmark me-2"></i>All Courses
+        </a>
+        <a class="nav-link rounded-3 text-nowrap @(isCategories ? "active" : "text-dark")"
+           aria-current="@(isCategories ? "page" : null)"
+           asp-controller="Categories"
+           asp-action="Index">
+            <i class="bi bi-tags me-2"></i>Categories
+        </a>
+        <a class="nav-link rounded-3 text-nowrap @(isReviews ? "active" : "text-dark")"
+           aria-current="@(isReviews ? "page" : null)"
+           asp-controller="Reviews"
+           asp-action="Index">
+            <i class="bi bi-chat-left-text me-2"></i>Manage Reviews
+        </a>
+    </div>
+
+    <hr class="my-3" />
+
+    <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Users &amp; Requests</div>
+    <div class="nav flex-column nav-pills gap-1">
+        <a class="nav-link rounded-3 text-nowrap @(isUsers ? "active" : "text-dark")"
+           aria-current="@(isUsers ? "page" : null)"
+           asp-controller="Admin"
+           asp-action="Users">
+            <i class="bi bi-people me-2"></i>All Users
+        </a>
+        <a class="nav-link rounded-3 d-flex justify-content-between align-items-center gap-2 @(isRequests ? "active" : "text-dark")"
+           aria-current="@(isRequests ? "page" : null)"
+           asp-controller="InstructorRequests"
+           asp-action="Index">
+            <span class="text-truncate"><i class="bi bi-person-plus me-2"></i>Instructor Requests</span>
+        </a>
+    </div>
+</div>
