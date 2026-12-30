@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MiniELearning.Data;
 using MiniELearning.Models;
@@ -27,7 +28,7 @@ public class HomeController : Controller
 
     [HttpGet]
     //si utilizatorul nelogat poate vedea cursurile postate
-    public async Task<IActionResult> Index(int? categoryId, string? search, int page = 1)
+    public async Task<IActionResult> Index(int? categoryId, Level? level, string? search, int page = 1)
     {
         const int pageSize = 1;
         if (page < 1) page = 1;
@@ -54,6 +55,17 @@ public class HomeController : Controller
         }
         ViewBag.CategoryId = categoryId;
 
+        // D1-28: filter by level, together with the category
+        if (level.HasValue)
+        {
+            query = query.Where(c => c.Level == level.Value);
+        }
+        ViewBag.Level = level;
+
+        // D1-28: the options for the two dropdowns, with the current choice selected
+        var categories = await db.Categories.OrderBy(c => c.Name).ToListAsync();
+        ViewBag.Categories = new SelectList(categories, "Id", "Name", categoryId);
+        ViewBag.Levels = new SelectList(Enum.GetValues<Level>(), level);
         // D1-27: partial search in the title (SQL Server ignores upper/lower case)
         search = search?.Trim();
         if (!string.IsNullOrEmpty(search))
