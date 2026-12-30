@@ -27,7 +27,7 @@ public class HomeController : Controller
 
     [HttpGet]
     //si utilizatorul nelogat poate vedea cursurile postate
-    public async Task<IActionResult> Index(int? categoryId, int page = 1)
+    public async Task<IActionResult> Index(int? categoryId, string? search, int page = 1)
     {
         const int pageSize = 1;
         if (page < 1) page = 1;
@@ -54,6 +54,13 @@ public class HomeController : Controller
         }
         ViewBag.CategoryId = categoryId;
 
+        // D1-27: partial search in the title (SQL Server ignores upper/lower case)
+        search = search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(c => c.Title.Contains(search));
+        }
+        ViewBag.Search = search;
         query = query.OrderBy(c => c.Title);
 
         var totalCount = await query.CountAsync();
