@@ -20,13 +20,32 @@ public class InstructorRequestsController : Controller
         _userManager = userManager;
     }
 
-    // GET: the form, or the status of the request already sent
+    // D1-24: the current status of the request
+    [HttpGet]
+    public async Task<IActionResult> MyRequest()
+    {
+        var lastRequest = await GetLastRequestAsync();
+        if (lastRequest == null)
+        {
+            return RedirectToAction("Create");
+        }
+
+        return View(lastRequest);
+    }
+
+    // GET: the form
     [HttpGet]
     // D1-23: only the students can ask to become instructors
     [Authorize(Roles = "Student")]
     public async Task<IActionResult> Create()
     {
-        ViewBag.LastRequest = await GetLastRequestAsync();
+        // D1-24: no form while a request is waiting
+        if (await HasPendingRequestAsync())
+        {
+            TempData["InfoMessage"] = "You already have a request waiting for an answer.";
+            return RedirectToAction("MyRequest");
+        }
+
         return View(new InstructorRequest());
     }
 
@@ -37,11 +56,11 @@ public class InstructorRequestsController : Controller
     [Authorize(Roles = "Student")]
     public async Task<IActionResult> Create([Bind("Message")] InstructorRequest request)
     {
-        var lastRequest = await GetLastRequestAsync();
-        if (lastRequest?.Status == Status.Pending)
+        // D1-24: a second pending request is blocked
+        if (await HasPendingRequestAsync())
         {
             TempData["InfoMessage"] = "You already have a request waiting for an answer.";
-            return RedirectToAction("Create");
+            return RedirectToAction("MyRequest");
         }
 
         // set here, not in the form
@@ -59,7 +78,6 @@ public class InstructorRequestsController : Controller
 
         if (!ModelState.IsValid)
         {
-            ViewBag.LastRequest = lastRequest;
             return View(request);
         }
 
@@ -76,7 +94,16 @@ public class InstructorRequestsController : Controller
             TempData["InfoMessage"] = "You already have a request waiting for an answer.";
         }
 
-        return RedirectToAction("Create");
+        return RedirectToAction("MyRequest"); // D1-24
+    }
+
+    // D1-24: true while the logged in student has a request without an answer
+    private async Task<bool> HasPendingRequestAsync()
+    {
+        var userId = _userManager.GetUserId(User);
+
+        return await db.InstructorRequests
+                       .AnyAsync(r => r.UserId == userId && r.Status == Status.Pending);
     }
 
     // the newest request of the logged in student, or null

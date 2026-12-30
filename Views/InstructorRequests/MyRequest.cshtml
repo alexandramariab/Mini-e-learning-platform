@@ -1,0 +1,47 @@
+﻿@model MiniELearning.Models.InstructorRequest
+@using MiniELearning.Models
+
+@{
+    ViewData["Title"] = "My request";
+
+    var statusClass = Model.Status switch
+    {
+        Status.Approved => "bg-success",
+        Status.Rejected => "bg-danger",
+        _ => "bg-warning text-dark" // Pending
+    };
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+
+        <h2 class="text-center mb-4">My request</h2>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>Instructor role</strong>
+                <span class="badge @statusClass">@Model.Status</span>
+            </div>
+            <div class="card-body">
+                <p style="white-space: pre-line; overflow-wrap: anywhere;">@Model.Message</p>
+                <small class="text-muted">Sent on @Model.RequestDate.ToString("dd.MM.yyyy HH:mm")</small>
+            </div>
+        </div>
+
+        <div class="text-center">
+            @if (Model.Status == Status.Pending)
+            {
+                <p class="text-muted">Your request is waiting for an answer from an administrator.</p>
+            }
+            else if (Model.Status == Status.Rejected)
+            {
+                <p class="text-muted">Your request was rejected. You can send a new one.</p>
+                <a class="btn btn-primary" asp-action="Create">Send a new request</a>
+            }
+            else
+            {
+                <p class="text-muted">Your request was approved. Log out and log in again to use your instructor account.</p>
+            }
+        </div>
+    </div>
+</div>

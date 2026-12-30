@@ -31,10 +31,8 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="Courses" asp-action="MyCourses">My courses</a>
                             </li>
-                            @* D1-23 *@
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="InstructorRequests" asp-action="Create">Become an instructor</a>
-                            </li>
+                            @* D1-23, D1-24 *@
+                            @await Component.InvokeAsync("InstructorRequestLink")
                         }
                         @if (User.IsInRole("Admin"))
                         {
