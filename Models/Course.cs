@@ -80,9 +80,13 @@ namespace MiniELearning.Models
 
         //lista de lectii corespunzatoare
         public ICollection<Lesson> Lessons { get; set; } = new List<Lesson>();
+
         // D1-16: the students enrolled in this course
         public virtual ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
         // D1-20: the students who saved this course in their wishlist
         public virtual ICollection<Wishlist> Wishlists { get; set; } = new List<Wishlist>();
+
+        //D2-23
+        public virtual ICollection<Review> Reviews { get; set; } = new List<Review>();
     }
 }

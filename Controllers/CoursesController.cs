@@ -65,7 +65,7 @@ public class CoursesController : Controller
     [AllowAnonymous] // D1-14: visitors can see the approved courses
     public async Task<IActionResult> Show(int id)
     {
-        var userId = _userManager.GetUserId(User); // D1-20, null for visitors
+        var userId = _userManager.GetUserId(User); // null for visitors
 
         if (!await _courseAccess.CanViewCourseAsync(id, User))
         {
@@ -73,26 +73,57 @@ public class CoursesController : Controller
         }
 
         Course? c = await db.Courses
-                                .Include(e => e.Category)
-                                .Include(u => u.User) // instructorul care a creat cursul
-                                .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
-                                    .ThenInclude(l => l.Blocks)
-                                .Include(c => c.Enrollments) // D1-16
-                                .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
-                                .AsSplitQuery() // separate queries for lessons and enrollments
-                                .FirstOrDefaultAsync(c => c.Id == id);
+            .Include(e => e.Category)
+            .Include(u => u.User) // instructorul care a creat cursul
+            .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
+                .ThenInclude(l => l.Blocks)
+            .Include(c => c.Enrollments) // D1-16
+            .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
+            .Include(c => c.Reviews
+                .OrderByDescending(r => r.CreatedAt))
+                .ThenInclude(r => r.User)
+            .AsSplitQuery() // separate queries for collections
+            .FirstOrDefaultAsync(c => c.Id == id);
 
         if (c is null)
         {
             return NotFound();
         }
 
-        //serviciul dedicat
+        var allReviews = c.Reviews
+            .OrderByDescending(r => r.CreatedAt)
+            .ToList();
+
+        Review? myReview = !string.IsNullOrEmpty(userId)
+            ? allReviews.FirstOrDefault(r => r.UserId == userId)
+            : null;
+
+        List<Review> otherReviews = myReview is not null
+            ? allReviews.Where(r => r.Id != myReview.Id).ToList()
+            : allReviews;
+
+        List<int> ratings = allReviews
+            .Where(r => r.Rating.HasValue)
+            .Select(r => r.Rating!.Value)
+            .ToList();
+
+        bool isEnrolled = !string.IsNullOrEmpty(userId) && c.Enrollments.Any(e => e.UserId == userId);
+        bool hasReviewed = myReview is not null;
+
+        ViewBag.IsEnrolled = isEnrolled;
+        ViewBag.HasReviewed = hasReviewed;
+
+        ViewBag.AllReviewsCount = allReviews.Count;
+        ViewBag.MyReview = myReview;
+        ViewBag.OtherReviews = otherReviews;
+        ViewBag.RatingsCount = ratings.Count;
+        ViewBag.AverageRating = ratings.Count > 0 ? ratings.Average() : 0.0;
+
         ViewBag.CanManageCourse = await _courseAccess.CanManageCourseAsync(id, User);
-            //poate modifica doar cine are acces 
+        // poate modifica doar cine are acces
 
         ViewBag.CanViewCourse = await _courseAccess.CanViewCourseContentAsync(id, User);
-        //pot vedea tot doar studentii enrolled 
+        // pot vedea tot doar studentii enrolled
 
         if (TempData.ContainsKey("message"))
         {
@@ -107,7 +138,7 @@ public class CoursesController : Controller
     [HttpPost]
     [AllowAnonymous] // visitors are sent to Login by CheckStudentActionAsync
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Enroll(int id)
+    public async Task<IActionResult> Enroll(int id, string? returnUrl)
     {
         var refused = await CheckStudentActionAsync(id);
         if (refused != null)
@@ -132,13 +163,13 @@ public class CoursesController : Controller
             if (course.Enrollments.Any(e => e.UserId == userId))
             {
                 TempData["InfoMessage"] = "You are already enrolled in this course.";
-                return RedirectToAction("Show", new { id });
+                return BackTo(returnUrl, id); // D1-21
             }
 
             if (course.AvailableSeats == 0)
             {
                 TempData["ErrorMessage"] = "There are no more seats available for this course."; // D1-19
-                return RedirectToAction("Show", new { id });
+                return BackTo(returnUrl, id); // D1-21
             }
 
             db.Enrollments.Add(new Enrollment
@@ -160,7 +191,7 @@ public class CoursesController : Controller
             {
                 await db.SaveChangesAsync();
                 TempData["SuccessMessage"] = $"You are now enrolled in \"{course.Title}\".";
-                return RedirectToAction("Show", new { id });
+                return BackTo(returnUrl, id); // D1-21
             }
             catch (DbUpdateException) 
             {
@@ -170,27 +201,48 @@ public class CoursesController : Controller
         }
 
         TempData["ErrorMessage"] = "Too many students are enrolling right now. Please try again.";
-        return RedirectToAction("Show", new { id });
+        return BackTo(returnUrl, id); // D1-21
     }
 
-    // D1-20: the wishlist of the logged in student
+    // D1-22
     [HttpGet]
     [Authorize(Roles = "Student")]
-    public async Task<IActionResult> Wishlist()
+    public async Task<IActionResult> MyCourses()
     {
         var userId = _userManager.GetUserId(User);
 
-        var courses = await db.Courses
-                              .Include(c => c.Category)
-                              .Include(c => c.User)
-                              .Include(c => c.Enrollments)
-                              .Include(c => c.Wishlists.Where(w => w.UserId == userId))
-                              .Where(c => c.Status == Status.Approved
-                                       && c.Wishlists.Any(w => w.UserId == userId))
-                              .OrderBy(c => c.Title)
-                              .ToListAsync();
+        // enrollments
+        var enrollments = await db.Enrollments
+                                  .Include(e => e.Course)
+                                      .ThenInclude(c => c!.Category)
+                                  .Include(e => e.Course)
+                                      .ThenInclude(c => c!.User)
+                                  .Include(e => e.Course)
+                                      .ThenInclude(c => c!.Lessons.OrderBy(l => l.OrdNum).ThenBy(l => l.Id))
+                                  .Where(e => e.UserId == userId)
+                                  .OrderByDescending(e => e.EnrollmentDate)
+                                  .ToListAsync();
 
-        return View(courses);
+        // wishlist
+        ViewBag.WishlistCourses = await db.Courses
+                                          .Include(c => c.Category)
+                                          .Include(c => c.User)
+                                          .Include(c => c.Enrollments)
+                                          .Include(c => c.Wishlists.Where(w => w.UserId == userId))
+                                          .Where(c => c.Status == Status.Approved
+                                                   && c.Wishlists.Any(w => w.UserId == userId))
+                                          .OrderBy(c => c.Title)
+                                          .ToListAsync();
+
+        return View(enrollments);
+    }
+
+    // D1-22: the wishlist is now a section of "My courses"
+    [HttpGet]
+    [Authorize(Roles = "Student")]
+    public IActionResult Wishlist()
+    {
+        return RedirectToAction("MyCourses");
     }
 
     // D1-20: add a course to the wishlist (the button is visible for visitors too)
@@ -313,12 +365,15 @@ public class CoursesController : Controller
         const int pageSize = 1;
         if (page < 1) page = 1;
 
-        var query = db.Courses.Include(c => c.Category)
-                              .Include(u => u.User)
-                              .Where(c => c.UserId == userId) // instructorul care a creat cursul
-                              .Include(c=>c.Lessons)
-                                .ThenInclude(c=>c.Blocks)
-                              .OrderBy(c => c.Title);
+        var query = db.Courses
+                    .Include(c => c.Category)
+                    .Include(c => c.User)
+                    .Include(c => c.Lessons)
+                        .ThenInclude(l => l.Blocks)
+                    .Include(c => c.Reviews)
+                        .ThenInclude(r => r.User)
+                    .Where(c => c.UserId == userId) // instructorul care a creat cursul
+                    .OrderBy(c => c.Title);
 
         var totalCount = await query.CountAsync();
         var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
@@ -431,23 +486,46 @@ public class CoursesController : Controller
             return NotFound();
         }
 
-        //daca userul nu are drepturi de editare
+        // daca userul nu are drepturi de editare
         var canManage = await _courseAccess.CanManageCourseAsync(c.Id, User);
         if (!canManage)
         {
             return Forbid();
         }
+
         // D1-18: not fewer places than the students already enrolled
         if (requestCourse.MaxEnrollments < c.CurrentEnrollments)
         {
             ModelState.AddModelError("MaxEnrollments",
                 $"The maximum cannot be lower than the number of students already enrolled ({c.CurrentEnrollments}).");
         }
+
         // D1-07: wrong data duce la the form again
         if (!ModelState.IsValid)
         {
             requestCourse.CategoryList = await GetAllCategories();
             return View(requestCourse);
+        }
+
+        string? oldTitle = string.IsNullOrWhiteSpace(c.Title) ? null : c.Title.Trim();
+        string? newTitle = string.IsNullOrWhiteSpace(requestCourse.Title) ? null : requestCourse.Title.Trim();
+
+        string? oldDescription = string.IsNullOrWhiteSpace(c.Description) ? null : c.Description.Trim();
+        string? newDescription = string.IsNullOrWhiteSpace(requestCourse.Description) ? null : requestCourse.Description.Trim();
+
+        bool hasNewImage = Image != null && Image.Length > 0;
+
+        bool hasChanges = hasNewImage
+            || oldTitle != newTitle
+            || oldDescription != newDescription
+            || c.MaxEnrollments != requestCourse.MaxEnrollments
+            || c.Level != requestCourse.Level
+            || c.CategoryId != requestCourse.CategoryId;
+
+        if (!hasChanges)
+        {
+            c.CategoryList = await GetAllCategories();
+            return View(c);
         }
 
         try
@@ -463,10 +541,10 @@ public class CoursesController : Controller
 
             ModelState.Clear();
 
-            if (Image != null && Image.Length > 0)
+            if (hasNewImage)
             {
-                var validationError = ValidateImageFile(Image); //helper
-                
+                var validationError = ValidateImageFile(Image!); // helper
+
                 if (validationError != null)
                 {
                     ModelState.AddModelError("ImagePath", validationError);
@@ -474,7 +552,7 @@ public class CoursesController : Controller
                     return View(c);
                 }
 
-                c.ImagePath = await SaveImageAsync(Image); //helper
+                c.ImagePath = await SaveImageAsync(Image!); // helper
             }
             else if (string.IsNullOrWhiteSpace(c.ImagePath))
             {
@@ -502,7 +580,7 @@ public class CoursesController : Controller
         }
         catch (Exception e)
         {
-            ModelState.AddModelError("", "A apărut o eroare la editarea cursului: " + e.Message);
+            ModelState.AddModelError("", "An error occured: " + e.Message);
             c.CategoryList = await GetAllCategories();
             return View(c);
         }

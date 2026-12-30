@@ -1,95 +1,51 @@
 ﻿document.addEventListener("DOMContentLoaded", function () {
-    const QuillCtor = window.Quill;
-    if (typeof QuillCtor === "undefined") {
-        return;
-    }
-
+    if (!window.Quill) return;
     const maxLength = 5000;
+    const toolbar = [
+        [{ header: [1, 2, 3, false] }],
+        ["bold", "italic", "underline", "strike"],
+        [{ list: "ordered" }, { list: "bullet" }],
+        ["link", "code-block"],
+        ["clean"]
+    ];
 
-    // 1. Add Text Block (#quillEditor)
-    const editorContainer = document.getElementById("quillEditor");
-    const textForm = document.getElementById("addTextBlockForm");
-    const textContentInput = document.getElementById("textContentInput");
-    const validationMessage = document.getElementById("quillValidationMessage");
+    function setup(editorId, formId, inputId) {
+        const container = document.getElementById(editorId);
+        const form = document.getElementById(formId);
+        const input = document.getElementById(inputId);
+        if (!container) return;
 
-    if (editorContainer) {
-        const quill = new QuillCtor("#quillEditor", {
-            theme: "snow",
-            placeholder: "Write the lesson text here...",
-            modules: {
-                toolbar: [
-                    [{ header: [1, 2, 3, false] }],
-                    ["bold", "italic", "underline", "strike"],
-                    [{ list: "ordered" }, { list: "bullet" }],
-                    ["link", "code-block"],
-                    ["clean"]
-                ]
-            }
-        });
+        const quill = new Quill(container, { theme: "snow", placeholder: "Write the lesson text here...", modules: { toolbar } });
+        if (!form || !input) return;
 
-        if (textForm && textContentInput) {
-            quill.on("text-change", function () {
-                if (validationMessage && quill.getText().trim().length > 0) {
-                    validationMessage.classList.add("d-none");
-                }
-            });
-
-            textForm.addEventListener("submit", function (e) {
-                const plainText = quill.getText().trim();
-                const html = quill.root.innerHTML;
-
-                if (plainText.length === 0 && !html.includes("<img")) {
-                    e.preventDefault();
-                    if (validationMessage) {
-                        validationMessage.textContent = "Please enter text in the editor before submitting.";
-                        validationMessage.classList.remove("d-none");
-                    }
-                    quill.focus();
-                    return;
-                }
-
-                if (html.length > maxLength) {
-                    e.preventDefault();
-                    if (validationMessage) {
-                        validationMessage.textContent = "This section is a bit too long (maximum 5000 characters). Try splitting the text into two smaller blocks to continue.";
-                        validationMessage.classList.remove("d-none");
-                    }
-                    quill.focus();
-                    return;
-                }
-
-                if (validationMessage) {
-                    validationMessage.classList.add("d-none");
-                }
-
-                textContentInput.setAttribute("value", html);
-            });
+        let message = document.getElementById("quillValidationMessage");
+        if (!message) {
+            message = document.createElement("div");
+            message.className = "text-danger small mb-2 d-none";
+            message.setAttribute("role", "alert");
+            form.prepend(message);
         }
+        quill.on("text-change", () => message.classList.add("d-none"));
+
+        form.addEventListener("submit", function (e) {
+            const html = quill.root.innerHTML;
+            let error = "";
+            if (!quill.getText().trim() && !html.includes("<img")) {
+                error = "Please enter text in the editor before submitting.";
+            } else if (html.length > maxLength) {
+                error = "This section is a bit too long (maximum 5000 characters). Try splitting the text into two smaller blocks to continue.";
+            }
+            if (error) {
+                e.preventDefault();
+                message.textContent = error;
+                message.classList.remove("d-none");
+                quill.focus();
+                return;
+            }
+            input.value = html;
+        });
     }
 
-    // 2. Edit Text Block (#quillEditEditor)
-    const editEditorEl = document.getElementById("quillEditEditor");
-    const editFormEl = document.getElementById("editTextBlockForm");
-    const editHiddenInput = document.getElementById("editTextContentInput");
-
-    if (editEditorEl) {
-        const editQuill = new QuillCtor("#quillEditEditor", {
-            theme: "snow",
-            modules: {
-                toolbar: [
-                    [{ header: [1, 2, 3, false] }],
-                    ["bold", "italic", "underline", "strike"],
-                    [{ list: "ordered" }, { list: "bullet" }],
-                    ["link", "code-block"],
-                    ["clean"]
-                ]
-            }
-        });
-
-        if (editFormEl && editHiddenInput) {
-            editFormEl.addEventListener("submit", function () {
-                editHiddenInput.setAttribute("value", editQuill.root.innerHTML);
-            });
-        }
-    }
+    setup("quillEditor", "addTextBlockForm", "textContentInput");
+    setup("quillEditEditor", "editTextBlockForm", "editTextContentInput");
 });
