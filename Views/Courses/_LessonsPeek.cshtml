@@ -1,0 +1,109 @@
+﻿@model MiniELearning.Models.Course
+@using MiniELearning.Models
+
+@{
+    bool canView = ViewBag.CanViewCourse as bool? ?? false;
+    var orderedLessons = Model.Lessons?.OrderBy(l => l.OrdNum).ToList() ?? new List<Lesson>();
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h4 class="mb-0">Course syllabus</h4>
+    @if (!canView)
+    {
+        <span class="badge bg-secondary-subtle text-secondary-emphasis border">
+            Preview — enroll to access full lesson content
+        </span>
+    }
+</div>
+
+@if (orderedLessons.Any())
+{
+    <div class="accordion accordion-flush" id="lessonsAccordion">
+        @foreach (var lesson in orderedLessons)
+        {
+            var headingId = $"heading-{lesson.Id}";
+
+            int textBlocksCount = lesson.Blocks?
+                .Count(b => b.Type == LessonBlockType.Text && !string.IsNullOrWhiteSpace(b.TextContent)) ?? 0;
+
+            int imagesCount = lesson.Blocks?
+                .Count(b => b.Type == LessonBlockType.Image) ?? 0;
+
+            int videosCount = lesson.Blocks?
+                .Count(b => b.Type == LessonBlockType.Video) ?? 0;
+
+            int totalBlocksCount = textBlocksCount + imagesCount + videosCount;
+
+            <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
+                <h2 class="accordion-header d-flex align-items-center justify-content-between bg-white px-4 py-3" id="@headingId">
+                    <div class="d-flex align-items-center flex-wrap me-3">
+                        @if (canView)
+                        {
+                            <a asp-controller="Lessons"
+                               asp-action="Show"
+                               asp-route-id="@lesson.Id"
+                               class="btn btn-sm bg-primary-subtle text-primary border border-primary-subtle me-3 px-3 rounded-pill">
+                                Lesson @lesson.OrdNum.ToString("00")
+                            </a>
+
+                            <a asp-controller="Lessons"
+                               asp-action="Show"
+                               asp-route-id="@lesson.Id"
+                               class="text-decoration-none text-dark fs-6 fw-semibold">
+                                @lesson.Title
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="btn btn-sm bg-secondary-subtle text-secondary border border-secondary-subtle me-3 px-3 rounded-pill">
+                                Lesson @lesson.OrdNum.ToString("00")
+                            </span>
+
+                            <span class="text-dark fs-6 fw-semibold">
+                                @lesson.Title
+                            </span>
+                        }
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        @if (totalBlocksCount == 0)
+                        {
+                            <span class="d-inline-flex align-items-center gap-1 bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-1"
+                                  style="font-size: 0.8rem;"
+                                  title="This lesson has no content">
+                                <i class="bi bi-exclamation-triangle-fill"></i>
+                                <span class="fw-semibold">No content</span>
+                            </span>
+                        }
+                        else
+                        {
+                            @if (imagesCount > 0)
+                            {
+                                <span class="d-inline-flex align-items-center gap-1 bg-success-subtle text-success rounded-circle justify-content-center"
+                                      style="width: 34px; height: 34px; font-size: 0.8rem;"
+                                      title="@imagesCount @(imagesCount == 1 ? "image" : "images")">
+                                    <i class="bi bi-image"></i>
+                                    <span class="fw-semibold">@imagesCount</span>
+                                </span>
+                            }
+
+                            @if (videosCount > 0)
+                            {
+                                <span class="d-inline-flex align-items-center gap-1 bg-danger-subtle text-danger rounded-circle justify-content-center"
+                                      style="width: 34px; height: 34px; font-size: 0.8rem;"
+                                      title="@videosCount video/embed @(videosCount == 1 ? "block" : "blocks")">
+                                    <i class="bi bi-play-circle"></i>
+                                    <span class="fw-semibold">@videosCount</span>
+                                </span>
+                            }
+                        }
+                    </div>
+                </h2>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <p class="text-muted mb-0">No lessons added to this course yet.</p>
+}

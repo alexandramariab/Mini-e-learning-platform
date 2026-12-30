@@ -42,12 +42,16 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="Courses" asp-action="Index">All Courses</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-controller="Reviews"
+                                   asp-action="Index">
+                                   Manage Reviews
+                                </a>
+                            </li>
                         }
                         @if (User.IsInRole("Instructor") || User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Courses" asp-action="Create">Add course</a>
-                            </li>
+                        {  
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="Courses" asp-action="InstructorsCourses">My courses</a>
                             </li>

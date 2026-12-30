@@ -465,11 +465,11 @@ public class LessonBlocksController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Instructor")]
-    public async Task<IActionResult> EditBlock(int id, 
-                                                LessonBlock input, 
-                                                IFormFile? imageFile, 
-                                                IFormFile? videoFile, 
-                                                string? videoUrl)
+    public async Task<IActionResult> EditBlock(int id,
+                                            LessonBlock input,
+                                            IFormFile? imageFile,
+                                            IFormFile? videoFile,
+                                            string? videoUrl)
     {
         if (id != input.Id)
         {
@@ -498,33 +498,57 @@ public class LessonBlocksController : Controller
                     return View(block);
                 }
 
-                block.TextContent = input.TextContent.Trim();
+                string oldText = block.TextContent?.Trim() ?? string.Empty;
+                string newText = input.TextContent.Trim();
+
+                if (string.Equals(oldText, newText, StringComparison.Ordinal))
+                {
+                    return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
+                }
+
+                block.TextContent = newText;
                 break;
 
             case LessonBlockType.Image:
-                if (imageFile != null && imageFile.Length > 0)
+                if (imageFile == null || imageFile.Length == 0)
                 {
-                    var imageError = ValidateImageFile(imageFile);
-                    if (imageError != null)
-                    {
-                        ModelState.AddModelError(nameof(LessonBlock.MediaPath), imageError);
-                        return View(block);
-                    }
+                    return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
+                }
 
-                    string? oldMediaPath = block.MediaPath;
-                    block.MediaPath = await SaveImageAsync(imageFile);
+                var imageError = ValidateImageFile(imageFile);
+                if (imageError != null)
+                {
+                    ModelState.AddModelError(nameof(LessonBlock.MediaPath), imageError);
+                    return View(block);
+                }
 
-                    if (!string.IsNullOrWhiteSpace(oldMediaPath) && oldMediaPath != block.MediaPath)
-                    {
-                        DeletePhysicalImageIfExists(oldMediaPath);
-                    }
+                string? oldImagePath = block.MediaPath;
+                block.MediaPath = await SaveImageAsync(imageFile);
+
+                if (!string.IsNullOrWhiteSpace(oldImagePath) && oldImagePath != block.MediaPath)
+                {
+                    DeletePhysicalImageIfExists(oldImagePath);
                 }
                 break;
 
             case LessonBlockType.Video:
-                if (videoFile != null && videoFile.Length > 0)
+                bool hasVideoFile = videoFile != null && videoFile.Length > 0;
+                bool hasVideoUrl = !string.IsNullOrWhiteSpace(videoUrl);
+
+                if (!hasVideoFile && !hasVideoUrl)
                 {
-                    var videoError = ValidateVideoFile(videoFile);
+                    if (string.IsNullOrWhiteSpace(block.MediaPath) && string.IsNullOrWhiteSpace(block.EmbedURL))
+                    {
+                        ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please select a video file (.mp4, .webm) or enter a valid YouTube URL.");
+                        return View(block);
+                    }
+
+                    return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
+                }
+
+                if (hasVideoFile)
+                {
+                    var videoError = ValidateVideoFile(videoFile!);
                     if (videoError != null)
                     {
                         ModelState.AddModelError(nameof(LessonBlock.MediaPath), videoError);
@@ -532,7 +556,7 @@ public class LessonBlocksController : Controller
                     }
 
                     string? oldMediaPath = block.MediaPath;
-                    block.MediaPath = await SaveVideoAsync(videoFile);
+                    block.MediaPath = await SaveVideoAsync(videoFile!);
                     block.EmbedURL = null;
 
                     if (!string.IsNullOrWhiteSpace(oldMediaPath) && oldMediaPath != block.MediaPath)
@@ -540,13 +564,19 @@ public class LessonBlocksController : Controller
                         DeletePhysicalImageIfExists(oldMediaPath);
                     }
                 }
-                else if (!string.IsNullOrWhiteSpace(videoUrl))
+                else
                 {
-                    var youtubeId = ExtractYouTubeId(videoUrl);
+                    var youtubeId = ExtractYouTubeId(videoUrl!);
                     if (string.IsNullOrWhiteSpace(youtubeId))
                     {
                         ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please enter a valid YouTube URL.");
                         return View(block);
+                    }
+
+                    if (string.IsNullOrWhiteSpace(block.MediaPath) &&
+                        string.Equals(block.EmbedURL, youtubeId, StringComparison.Ordinal))
+                    {
+                        return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
                     }
 
                     string? oldMediaPath = block.MediaPath;
@@ -558,11 +588,6 @@ public class LessonBlocksController : Controller
                         DeletePhysicalImageIfExists(oldMediaPath);
                     }
                 }
-                else if (string.IsNullOrWhiteSpace(block.MediaPath) && string.IsNullOrWhiteSpace(block.EmbedURL))
-                {
-                    ModelState.AddModelError(nameof(LessonBlock.EmbedURL), "Please select a video file (.mp4, .webm) or enter a valid YouTube URL.");
-                    return View(block);
-                }
                 break;
         }
 
@@ -571,4 +596,5 @@ public class LessonBlocksController : Controller
 
         return RedirectToAction("Show", "Lessons", new { id = block.LessonId });
     }
+
 }

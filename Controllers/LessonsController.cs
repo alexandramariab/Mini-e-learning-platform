@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Identity.Client.NativeInterop;
 using MiniELearning.Data;
 using MiniELearning.Models;
 using MiniELearning.Services;
@@ -42,13 +41,13 @@ public class LessonsController : Controller
                                     .Include(l => l.Course)
                                     .Include(l => l.Blocks.OrderBy(b => b.Order))
                                     .FirstOrDefaultAsync(l => l.Id == id);
-        if (lesson == null)
+        if (lesson == null || !lesson.CourseId.HasValue)
         {
             return NotFound();
         }
-        if (!lesson.CourseId.HasValue || !await _courseAccess.CanViewCourseAsync(lesson.CourseId.Value, User))
+        if (!await _courseAccess.CanViewLessonAsync(id, User))
         {
-            return NotFound();
+            return Forbid();
         }
         var courseLessons = await db.Lessons
                                 .AsNoTracking()
@@ -209,7 +208,24 @@ public class LessonsController : Controller
             return View(input);
         }
 
-        lesson.Title = input.Title.Trim();
+        string oldTitle = lesson.Title?.Trim() ?? string.Empty;
+        string newTitle = input.Title?.Trim() ?? string.Empty;
+        bool hasChanges = !string.Equals(oldTitle, newTitle, StringComparison.Ordinal)
+            || lesson.OrdNum != input.OrdNum;
+
+        if (!hasChanges)
+        {
+            var course = await db.Courses.FirstOrDefaultAsync(c => c.Id == lesson.CourseId);
+            ViewBag.CourseTitle = course?.Title ?? "Course";
+            ViewBag.ExistingLessons = await db.Lessons
+                .Where(l => l.CourseId == lesson.CourseId)
+                .OrderBy(l => l.OrdNum)
+                .ToListAsync();
+
+            return View(input);
+        }
+
+        lesson.Title = newTitle;
         lesson.OrdNum = input.OrdNum;
 
         await db.SaveChangesAsync();

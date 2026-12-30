@@ -3,6 +3,7 @@
 @{
     ViewBag.Title = "Create lesson slot";
     var existingLessons = ViewBag.ExistingLessons as List<MiniELearning.Models.Lesson> ?? new();
+    int suggestedOrdNum = existingLessons.Any() ? existingLessons.Max(l => l.OrdNum) + 1 : 1;
 }
 
 <div class="card border-0 shadow-sm rounded-3 mb-4 bg-light">
@@ -38,8 +39,16 @@
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
     <div class="mb-3">
-        <label asp-for="OrdNum" class="form-label fw-semibold">Lesson Order Number</label>
-        <input asp-for="OrdNum" type="number" min="1" value="" class="form-control" placeholder="Choose an available order number..." />
+        <div class="d-flex justify-content-between align-items-baseline gap-2 mb-1">
+            <label asp-for="OrdNum" class="form-label fw-semibold mb-0">Lesson Order Number</label>
+            <span class="small text-muted">Suggested next number: <strong>#@suggestedOrdNum</strong> (you can change it if needed).</span>
+        </div>
+        <input asp-for="OrdNum"
+               type="number"
+               min="1"
+               value="@suggestedOrdNum"
+               class="form-control"
+               placeholder="Suggested: #@suggestedOrdNum" />
         <span asp-validation-for="OrdNum" class="text-danger"></span>
     </div>
 

@@ -12,6 +12,7 @@ namespace MiniELearning.Data
         public DbSet<LessonBlock> LessonBlocks {  get; set; }
         public DbSet<Enrollment> Enrollments { get; set; } // D1-16
         public DbSet<Wishlist> Wishlists { get; set; } // D1-20
+        public DbSet<Review> Reviews { get; set; } // D2-23
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -40,6 +41,23 @@ namespace MiniELearning.Data
                 .HasOne(w => w.Course)
                 .WithMany(c => c.Wishlists)
                 .HasForeignKey(w => w.CourseId);
+
+            // D2-23
+            modelBuilder.Entity<Review>() //unique (CourseId, UserId) for Reviews
+                .HasIndex(r => new { r.CourseId, r.UserId })
+                .IsUnique();
+
+            modelBuilder.Entity<Review>()
+                .HasOne(r => r.Course)
+                .WithMany(c => c.Reviews) //colectia de Reviews e pusa si pe Course
+                .HasForeignKey(r => r.CourseId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Review>()
+                .HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

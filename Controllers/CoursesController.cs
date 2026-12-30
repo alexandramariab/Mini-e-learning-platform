@@ -65,39 +65,71 @@ public class CoursesController : Controller
     [AllowAnonymous] // D1-14: visitors can see the approved courses
     public async Task<IActionResult> Show(int id)
     {
-        var userId = _userManager.GetUserId(User); // D1-20, null for visitors
-        Course? c = await db.Courses
-                            .Include(e => e.Category)
-                            .Include(u => u.User) //instructorul care a creat cursul
-                            .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
-                                .ThenInclude(l => l.Blocks)
-                            .Include(c => c.Enrollments) // D1-16
-                            .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
-                            .AsSplitQuery() // separate queries for lessons and enrollments
-                            .FirstOrDefaultAsync(c => c.Id==id);
-        if (c is null)
-        {
-            return NotFound();
-        }
+        var userId = _userManager.GetUserId(User); // null for visitors
+
         if (!await _courseAccess.CanViewCourseAsync(id, User))
         {
             return NotFound();
         }
 
-        // D1-14: a course that is not approved is visible only for its owner and for the admin
-        bool canManage = User.IsInRole("Admin") ||
-                         (c.UserId != null && c.UserId == _userManager.GetUserId(User));
-        if (c.Status != Status.Approved && !canManage)
+        Course? c = await db.Courses
+            .Include(e => e.Category)
+            .Include(u => u.User) // instructorul care a creat cursul
+            .Include(c => c.Lessons.OrderBy(l => l.OrdNum))
+                .ThenInclude(l => l.Blocks)
+            .Include(c => c.Enrollments) // D1-16
+            .Include(c => c.Wishlists.Where(w => w.UserId == userId)) // D1-20: only mine
+            .Include(c => c.Reviews
+                .OrderByDescending(r => r.CreatedAt))
+                .ThenInclude(r => r.User)
+            .AsSplitQuery() // separate queries for collections
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+        if (c is null)
         {
             return NotFound();
         }
-        ViewBag.CanManage = canManage;
+
+        var allReviews = c.Reviews
+            .OrderByDescending(r => r.CreatedAt)
+            .ToList();
+
+        Review? myReview = !string.IsNullOrEmpty(userId)
+            ? allReviews.FirstOrDefault(r => r.UserId == userId)
+            : null;
+
+        List<Review> otherReviews = myReview is not null
+            ? allReviews.Where(r => r.Id != myReview.Id).ToList()
+            : allReviews;
+
+        List<int> ratings = allReviews
+            .Where(r => r.Rating.HasValue)
+            .Select(r => r.Rating!.Value)
+            .ToList();
+
+        bool isEnrolled = !string.IsNullOrEmpty(userId) && c.Enrollments.Any(e => e.UserId == userId);
+        bool hasReviewed = myReview is not null;
+
+        ViewBag.IsEnrolled = isEnrolled;
+        ViewBag.HasReviewed = hasReviewed;
+
+        ViewBag.AllReviewsCount = allReviews.Count;
+        ViewBag.MyReview = myReview;
+        ViewBag.OtherReviews = otherReviews;
+        ViewBag.RatingsCount = ratings.Count;
+        ViewBag.AverageRating = ratings.Count > 0 ? ratings.Average() : 0.0;
+
+        ViewBag.CanManageCourse = await _courseAccess.CanManageCourseAsync(id, User);
+        // poate modifica doar cine are acces
+
+        ViewBag.CanViewCourse = await _courseAccess.CanViewCourseContentAsync(id, User);
+        // pot vedea tot doar studentii enrolled
 
         if (TempData.ContainsKey("message"))
         {
             ViewBag.Message = TempData["message"];
         }
-        ViewBag.CanManageCourse = await _courseAccess.CanManageCourseAsync(id, User);
+
         return View(c);
     }
 
@@ -430,23 +462,46 @@ public class CoursesController : Controller
             return NotFound();
         }
 
-        //daca userul nu are drepturi de editare
+        // daca userul nu are drepturi de editare
         var canManage = await _courseAccess.CanManageCourseAsync(c.Id, User);
         if (!canManage)
         {
             return Forbid();
         }
+
         // D1-18: not fewer places than the students already enrolled
         if (requestCourse.MaxEnrollments < c.CurrentEnrollments)
         {
             ModelState.AddModelError("MaxEnrollments",
                 $"The maximum cannot be lower than the number of students already enrolled ({c.CurrentEnrollments}).");
         }
+
         // D1-07: wrong data duce la the form again
         if (!ModelState.IsValid)
         {
             requestCourse.CategoryList = await GetAllCategories();
             return View(requestCourse);
+        }
+
+        string? oldTitle = string.IsNullOrWhiteSpace(c.Title) ? null : c.Title.Trim();
+        string? newTitle = string.IsNullOrWhiteSpace(requestCourse.Title) ? null : requestCourse.Title.Trim();
+
+        string? oldDescription = string.IsNullOrWhiteSpace(c.Description) ? null : c.Description.Trim();
+        string? newDescription = string.IsNullOrWhiteSpace(requestCourse.Description) ? null : requestCourse.Description.Trim();
+
+        bool hasNewImage = Image != null && Image.Length > 0;
+
+        bool hasChanges = hasNewImage
+            || oldTitle != newTitle
+            || oldDescription != newDescription
+            || c.MaxEnrollments != requestCourse.MaxEnrollments
+            || c.Level != requestCourse.Level
+            || c.CategoryId != requestCourse.CategoryId;
+
+        if (!hasChanges)
+        {
+            c.CategoryList = await GetAllCategories();
+            return View(c);
         }
 
         try
@@ -462,10 +517,10 @@ public class CoursesController : Controller
 
             ModelState.Clear();
 
-            if (Image != null && Image.Length > 0)
+            if (hasNewImage)
             {
-                var validationError = ValidateImageFile(Image); //helper
-                
+                var validationError = ValidateImageFile(Image!); // helper
+
                 if (validationError != null)
                 {
                     ModelState.AddModelError("ImagePath", validationError);
@@ -473,7 +528,7 @@ public class CoursesController : Controller
                     return View(c);
                 }
 
-                c.ImagePath = await SaveImageAsync(Image); //helper
+                c.ImagePath = await SaveImageAsync(Image!); // helper
             }
             else if (string.IsNullOrWhiteSpace(c.ImagePath))
             {
@@ -501,7 +556,7 @@ public class CoursesController : Controller
         }
         catch (Exception e)
         {
-            ModelState.AddModelError("", "A apărut o eroare la editarea cursului: " + e.Message);
+            ModelState.AddModelError("", "An error occured: " + e.Message);
             c.CategoryList = await GetAllCategories();
             return View(c);
         }

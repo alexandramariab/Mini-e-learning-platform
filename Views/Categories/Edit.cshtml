@@ -1,28 +1,29 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-@{
-}
-@model Category
+﻿@model Category
 @{
     ViewData["Title"] = "Edit category";
+    string initialName = Model.Name ?? string.Empty;
 }
 
 <h1 class="h3 mb-3">Edit category</h1>
 
 <div class="row">
     <div class="col-md-6">
-        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <form id="editCategoryForm" asp-action="Edit" asp-route-id="@Model.Id" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
             <input type="hidden" asp-for="Id" />
 
-            <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" />
+            <div class="mb-3 p-3 rounded-3 bg-light text-muted border border-secondary-subtle"
+                 data-track-field="name"
+                 data-initial-value="@initialName">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label asp-for="Name" class="form-label mb-0"></label>
+                    <span class="badge bg-success d-none" data-edited-badge>Edited</span>
+                </div>
+                <input asp-for="Name" class="form-control bg-light text-muted border-secondary-subtle" />
                 <span asp-validation-for="Name" class="text-danger"></span>
             </div>
 
-            <button type="submit" class="btn btn-primary">Save changes</button>
+            <button id="saveChangesBtn" type="submit" class="btn btn-primary" disabled>Save changes</button>
             <a asp-action="Index" class="btn btn-outline-secondary">Back to list</a>
         </form>
     </div>
@@ -30,4 +31,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/live-edit.js" asp-append-version="true"></script>
 }
