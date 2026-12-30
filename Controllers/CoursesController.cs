@@ -204,24 +204,45 @@ public class CoursesController : Controller
         return BackTo(returnUrl, id); // D1-21
     }
 
-    // D1-20: the wishlist of the logged in student
+    // D1-22
     [HttpGet]
     [Authorize(Roles = "Student")]
-    public async Task<IActionResult> Wishlist()
+    public async Task<IActionResult> MyCourses()
     {
         var userId = _userManager.GetUserId(User);
 
-        var courses = await db.Courses
-                              .Include(c => c.Category)
-                              .Include(c => c.User)
-                              .Include(c => c.Enrollments)
-                              .Include(c => c.Wishlists.Where(w => w.UserId == userId))
-                              .Where(c => c.Status == Status.Approved
-                                       && c.Wishlists.Any(w => w.UserId == userId))
-                              .OrderBy(c => c.Title)
-                              .ToListAsync();
+        // enrollments
+        var enrollments = await db.Enrollments
+                                  .Include(e => e.Course)
+                                      .ThenInclude(c => c!.Category)
+                                  .Include(e => e.Course)
+                                      .ThenInclude(c => c!.User)
+                                  .Include(e => e.Course)
+                                      .ThenInclude(c => c!.Lessons.OrderBy(l => l.OrdNum).ThenBy(l => l.Id))
+                                  .Where(e => e.UserId == userId)
+                                  .OrderByDescending(e => e.EnrollmentDate)
+                                  .ToListAsync();
 
-        return View(courses);
+        // wishlist
+        ViewBag.WishlistCourses = await db.Courses
+                                          .Include(c => c.Category)
+                                          .Include(c => c.User)
+                                          .Include(c => c.Enrollments)
+                                          .Include(c => c.Wishlists.Where(w => w.UserId == userId))
+                                          .Where(c => c.Status == Status.Approved
+                                                   && c.Wishlists.Any(w => w.UserId == userId))
+                                          .OrderBy(c => c.Title)
+                                          .ToListAsync();
+
+        return View(enrollments);
+    }
+
+    // D1-22: the wishlist is now a section of "My courses"
+    [HttpGet]
+    [Authorize(Roles = "Student")]
+    public IActionResult Wishlist()
+    {
+        return RedirectToAction("MyCourses");
     }
 
     // D1-20: add a course to the wishlist (the button is visible for visitors too)
