@@ -17,6 +17,7 @@ public class AdminController : Controller
         _userManager = userManager;
     }
 
+    //Dashboard instructor
     public async Task<IActionResult> Index()
     {
         var students = await _userManager.GetUsersInRoleAsync("Student");
@@ -31,4 +32,5 @@ public class AdminController : Controller
 
         return View();
     }
+
 }
