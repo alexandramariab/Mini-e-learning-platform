@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using MiniELearning.Data;
 using MiniELearning.Models;
 using MiniELearning.Services;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace MiniELearning.Controllers;
 
@@ -12,15 +13,42 @@ public class FaqItemsController : Controller
 {
     private readonly ApplicationDbContext db;
     private readonly ICourseAccessService _courseAccess;
+    private readonly CourseAiContextBuilder _aiContextBuilder; //test D2-29
 
     public FaqItemsController(
-        ApplicationDbContext context,
-        ICourseAccessService courseAccess)
+    ApplicationDbContext context,
+    ICourseAccessService courseAccess,
+    CourseAiContextBuilder aiContextBuilder)
     {
         db = context;
         _courseAccess = courseAccess;
+        _aiContextBuilder = aiContextBuilder;
     }
 
+    //TEST D2-29
+    // ruta de test: FaqItems/PreviewAiContext?courseId=85
+        //afiseaza informatiile date in aplicatie despre curs
+    [HttpGet]
+    [Authorize(Roles ="Admin")]
+    public async Task<IActionResult> PreviewAiContext(int courseId)
+    {
+        if (!await _courseAccess.CanManageCourseAsync(courseId, User))
+        {
+            return Forbid();
+        }
+
+        var contextText = await _aiContextBuilder.BuildCourseContextAsync(courseId);
+
+        if (string.IsNullOrEmpty(contextText))
+        {
+            return NotFound();
+        }
+
+        return Content(contextText, "text/plain; charset=utf-8");
+    }
+
+    [HttpGet]
+    [Authorize(Roles ="Admin")]
     public async Task<IActionResult> Index(int courseId)
     {
         var course = await db.Courses
@@ -48,7 +76,8 @@ public class FaqItemsController : Controller
         return View(items);
     }
 
-    // GET: FaqItems/Create?courseId=5
+    [HttpGet]
+    [Authorize(Roles ="Admin,Instructor")]
     public async Task<IActionResult> Create(int courseId)
     {
         var course = await db.Courses
@@ -69,9 +98,9 @@ public class FaqItemsController : Controller
         return View(new FaqItem { CourseId = courseId });
     }
 
-    // POST: FaqItems/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles ="Admin,Instructor")]
     public async Task<IActionResult> Create(FaqItem model)
     {
         var course = await db.Courses
@@ -105,7 +134,8 @@ public class FaqItemsController : Controller
         return RedirectToAction("Show", "Courses", new { id = model.CourseId });
     }
 
-    // GET: FaqItems/Edit/10
+    [HttpGet]
+    [Authorize(Roles ="Admin,Instructor")]
     public async Task<IActionResult> Edit(int id)
     {
         var faqItem = await db.FaqItems
@@ -126,9 +156,9 @@ public class FaqItemsController : Controller
         return View(faqItem);
     }
 
-    // POST: FaqItems/Edit/10
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Instructor")]
     public async Task<IActionResult> Edit(int id, FaqItem model)
     {
         if (id != model.Id)
@@ -181,7 +211,8 @@ public class FaqItemsController : Controller
         return RedirectToAction("Show", "Courses", new { id = existingItem.CourseId });
     }
 
-    // GET: FaqItems/Delete/10
+    [HttpGet]
+    [Authorize(Roles = "Admin,Instructor")]
     public async Task<IActionResult> Delete(int id)
     {
         var faqItem = await db.FaqItems
@@ -202,9 +233,9 @@ public class FaqItemsController : Controller
         return View(faqItem);
     }
 
-    // POST: FaqItems/Delete/10
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Instructor")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var faqItem = await db.FaqItems

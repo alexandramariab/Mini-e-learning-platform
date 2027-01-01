@@ -46,6 +46,9 @@ builder.WebHost.ConfigureKestrel(serverOptions =>
 // D2-13 creator obiect: permisiuni
 builder.Services.AddScoped<ICourseAccessService, CourseAccessService>();
 
+// D2-29: Context pt agent AI cu FAQ
+builder.Services.AddScoped<CourseAiContextBuilder>();
+
 var app = builder.Build();
 
 // D1-10 adauga datele initiale
