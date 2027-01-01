@@ -33,36 +33,4 @@ public class AdminController : Controller
         return View();
     }
 
-
-    //Student -> Instructor
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ApproveInstructorRole(int id) 
-        
-        //TODO: instructorul isi pastreaza cursurile la care s a inscris deja
-        //aproba cererea, modifica statusul
-        //adauga rolul de instructor pe userManager
-
-        //???? se pot adauga 2 roluri pentru un user? asta ar rezolva problema
-    {
-        return RedirectToAction(nameof(Index));
-    }
-
-    //refuza cererea de a deveni instructor
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RejectInstructorRole()
-        //marcheaza cererea Rejected, rolul ramane neschimbat
-    {
-        return RedirectToAction(nameof(Index));
-    }
-
-    //Instructor -> Student
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RevokeInstructorRole() 
-        //cursurile raman in platforma, dar se pierd drepturile de editare
-    {
-        return RedirectToAction(nameof(Index));
-    }
 }

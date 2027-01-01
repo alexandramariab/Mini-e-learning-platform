@@ -44,19 +44,6 @@
                 </div>
             </div>
 
-            @if (TempData["SuccessMessage"] is string successMsg)
-            {
-                <div class="alert alert-success border-0 shadow-sm rounded-4 mb-4" role="alert">
-                    <i class="bi bi-check-circle me-2"></i>@successMsg
-                </div>
-            }
-            @if (TempData["InfoMessage"] is string infoMsg)
-            {
-                <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4" role="alert">
-                    <i class="bi bi-info-circle me-2"></i>@infoMsg
-                </div>
-            }
-
             @if (!Model.Any())
             {
                 <div class="card border-0 shadow-sm rounded-4">
@@ -97,14 +84,14 @@
                                         @if (item.Status == Status.Pending)
                                         {
                                             <div class="d-flex flex-column gap-2" style="min-width: 110px;">
-                                                <form asp-action="Approve" asp-route-id="@item.Id" method="post">
+                                                <form asp-action="ApproveInstructorRole" asp-route-id="@item.Id" method="post">
                                                     @Html.AntiForgeryToken()
                                                     <button type="submit" class="btn btn-sm btn-success rounded-3 w-100">
                                                         <i class="bi bi-check-lg me-1"></i>Approve
                                                     </button>
                                                 </form>
 
-                                                <form asp-action="Reject" asp-route-id="@item.Id" method="post">
+                                                <form asp-action="RejectInstructorRole" asp-route-id="@item.Id" method="post">
                                                     @Html.AntiForgeryToken()
                                                     <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 w-100">
                                                         <i class="bi bi-x-lg me-1"></i>Reject
