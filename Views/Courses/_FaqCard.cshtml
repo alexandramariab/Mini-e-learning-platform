@@ -1,0 +1,108 @@
+﻿@model IEnumerable<MiniELearning.Models.FaqItem>
+@using Microsoft.AspNetCore.Identity
+@using MiniELearning.Models
+@inject UserManager<ApplicationUser> UserManager
+
+@{
+    var courseId = ViewBag.CourseId is int id ? id : 0;
+    var courseInstructorId = ViewBag.CourseInstructorId as string;
+    var currentUserId = UserManager.GetUserId(User);
+    var canManageFaq = User.IsInRole("Admin") ||
+                       (!string.IsNullOrEmpty(currentUserId) && currentUserId == courseInstructorId);
+
+    var items = (Model ?? Enumerable.Empty<FaqItem>())
+        .OrderBy(f => f.SortOrder)
+        .ThenBy(f => f.Id)
+        .ToList();
+}
+
+@if (canManageFaq || items.Any())
+{
+    <section class="mt-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-0">Frequently Asked Questions</h2>
+                <p class="text-muted small mb-0">Course questions and answers available to learners and the AI assistant.</p>
+            </div>
+
+            @if (canManageFaq)
+            {
+                <a class="btn btn-sm btn-primary rounded-3 px-3"
+                   asp-controller="FaqItems"
+                   asp-action="Create"
+                   asp-route-courseId="@courseId">
+                    <i class="bi bi-plus-lg me-1"></i>Add FAQ
+                </a>
+            }
+        </div>
+
+        @if (!items.Any())
+        {
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body text-center py-4 text-muted small">
+                    No FAQ items added for this course yet.
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="accordion d-flex flex-column gap-2" id="courseFaqAccordion">
+                @foreach (var item in items)
+                {
+                    var collapseId = $"faqCollapse_{item.Id}";
+                    var headingId = $"faqHeading_{item.Id}";
+
+                    <div class="accordion-item border-0 shadow-sm rounded-4 overflow-hidden">
+                        <h3 class="accordion-header" id="@headingId">
+                            <button class="accordion-button collapsed fw-semibold bg-white text-dark shadow-none"
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#@collapseId"
+                                    aria-expanded="false"
+                                    aria-controls="@collapseId">
+                                @item.Question
+                            </button>
+                        </h3>
+
+                        <div id="@collapseId"
+                             class="accordion-collapse collapse"
+                             aria-labelledby="@headingId"
+                             data-bs-parent="#courseFaqAccordion">
+                            <div class="accordion-body bg-light-subtle border-top">
+                                <div class="text-body small text-break">@item.Answer</div>
+
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top small text-muted">
+                                    <span>Updated @item.UpdatedAt.ToString("dd MMM yyyy")</span>
+
+                                    @if (canManageFaq)
+                                    {
+                                        <div class="d-inline-flex gap-2">
+                                            <a class="btn btn-sm btn-outline-secondary rounded-3 px-2 py-1"
+                                               asp-controller="FaqItems"
+                                               asp-action="Edit"
+                                               asp-route-id="@item.Id">
+                                                <i class="bi bi-pencil me-1"></i>Update
+                                            </a>
+
+                                            <form asp-controller="FaqItems"
+                                                  asp-action="Delete"
+                                                  asp-route-id="@item.Id"
+                                                  method="post"
+                                                  class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger rounded-3 px-2 py-1">
+                                                    <i class="bi bi-trash me-1"></i>Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+}

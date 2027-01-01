@@ -1,0 +1,216 @@
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MiniELearning.Data;
+using MiniELearning.Models;
+using MiniELearning.Services;
+
+namespace MiniELearning.Controllers;
+
+public class FaqItemsController : Controller
+{
+    private readonly ApplicationDbContext db;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ICourseAccessService _courseAccess;
+
+    public FaqItemsController(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager,
+        ICourseAccessService courseAccess)
+    {
+        db = context;
+        _userManager = userManager;
+        _courseAccess = courseAccess;
+    }
+
+    public async Task<IActionResult> Index(int courseId)
+    {
+        var course = await db.Courses
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == courseId);
+
+        if (course == null)
+        {
+            return NotFound();
+        }
+
+        if (!await _courseAccess.CanManageCourseAsync(courseId, User))
+        {
+            return Forbid();
+        }
+
+        var items = await db.FaqItems
+                            .AsNoTracking()
+                            .Where(f => f.CourseId == courseId)
+                            .OrderBy(f => f.SortOrder)
+                            .ThenBy(f => f.Id)
+                            .ToListAsync();
+
+        ViewBag.Course = course;
+        return View(items);
+    }
+
+    // GET: FaqItems/Create?courseId=5
+    public async Task<IActionResult> Create(int courseId)
+    {
+        var course = await db.Courses
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == courseId);
+
+        if (course == null)
+        {
+            return NotFound();
+        }
+
+        if (!await _courseAccess.CanManageCourseAsync(courseId, User))
+        {
+            return Forbid();
+        }
+
+        ViewBag.Course = course;
+        return View(new FaqItem { CourseId = courseId });
+    }
+
+    // POST: FaqItems/Create
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(FaqItem model)
+    {
+        var course = await db.Courses
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.Id == model.CourseId);
+
+        if (course == null)
+        {
+            return NotFound();
+        }
+
+        if (!await _courseAccess.CanManageCourseAsync(course.Id, User))
+        {
+            return Forbid();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Course = course;
+            return View(model);
+        }
+
+        model.UpdatedAt = DateTime.UtcNow;
+        db.FaqItems.Add(model);
+        await db.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "FAQ item added successfully.";
+        return RedirectToAction(nameof(Index), new { courseId = model.CourseId });
+    }
+
+    // GET: FaqItems/Edit/10
+    public async Task<IActionResult> Edit(int id)
+    {
+        var faqItem = await db.FaqItems
+            .Include(f => f.Course)
+            .FirstOrDefaultAsync(f => f.Id == id);
+
+        if (faqItem == null || faqItem.Course == null)
+        {
+            return NotFound();
+        }
+
+        if (!await _courseAccess.CanManageCourseAsync(faqItem.CourseId, User))
+        {
+            return Forbid();
+        }
+
+        ViewBag.Course = faqItem.Course;
+        return View(faqItem);
+    }
+
+    // POST: FaqItems/Edit/10
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, FaqItem model)
+    {
+        if (id != model.Id)
+        {
+            return BadRequest();
+        }
+
+        var existingItem = await db.FaqItems
+                        .Include(f => f.Course)
+                        .FirstOrDefaultAsync(f => f.Id == id);
+
+        if (existingItem == null || existingItem.Course == null)
+        {
+            return NotFound();
+        }
+
+        if (!await _courseAccess.CanManageCourseAsync(existingItem.CourseId, User))
+        {
+            return Forbid();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Course = existingItem.Course;
+            return View(model);
+        }
+
+        existingItem.Question = model.Question;
+        existingItem.Answer = model.Answer;
+        existingItem.SortOrder = model.SortOrder;
+        existingItem.UpdatedAt = DateTime.UtcNow;
+
+        await db.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "FAQ item updated successfully.";
+        return RedirectToAction(nameof(Index), new { courseId = existingItem.CourseId });
+    }
+
+    // GET: FaqItems/Delete/10
+    public async Task<IActionResult> Delete(int id)
+    {
+        var faqItem = await db.FaqItems
+                        .Include(f => f.Course)
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(f => f.Id == id);
+
+        if (faqItem == null || faqItem.Course == null)
+        {
+            return NotFound();
+        }
+
+        if (!await _courseAccess.CanManageCourseAsync(faqItem.CourseId, User))
+        {
+            return Forbid();
+        }
+
+        return View(faqItem);
+    }
+
+    // POST: FaqItems/Delete/10
+    [HttpPost, ActionName("Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        var faqItem = await db.FaqItems
+            .Include(f => f.Course)
+            .FirstOrDefaultAsync(f => f.Id == id);
+
+        if (faqItem == null || faqItem.Course == null)
+        {
+            return NotFound();
+        }
+
+        if (!await _courseAccess.CanManageCourseAsync(faqItem.CourseId, User))
+        {
+            return Forbid();
+        }
+
+        var courseId = faqItem.CourseId;
+        db.FaqItems.Remove(faqItem);
+        await db.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "FAQ item deleted successfully.";
+        return RedirectToAction(nameof(Index), new { courseId });
+    }
+}
