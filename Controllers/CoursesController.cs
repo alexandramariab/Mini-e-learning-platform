@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering; // SelectListItem (lista pentru dropdown)
 using Microsoft.EntityFrameworkCore; // Include(), ToListAsync(), FirstOrDefaultAsync() etc.
+using Microsoft.Identity.Client.NativeInterop;
 using MiniELearning.Data;
 using MiniELearning.Models;
 using MiniELearning.Services;
@@ -82,6 +83,7 @@ public class CoursesController : Controller
             .Include(c => c.Reviews
                 .OrderByDescending(r => r.CreatedAt))
                 .ThenInclude(r => r.User)
+            .Include(c => c.FaqItems) // D2-29
             .AsSplitQuery() // separate queries for collections
             .FirstOrDefaultAsync(c => c.Id == id);
 
@@ -124,6 +126,15 @@ public class CoursesController : Controller
 
         ViewBag.CanViewCourse = await _courseAccess.CanViewCourseContentAsync(id, User);
         // pot vedea tot doar studentii enrolled
+
+        // D2-29
+        ViewBag.CourseId = c.Id;
+        ViewBag.CourseInstructorId = c.UserId;
+        ViewBag.CanManageFaq = ViewBag.CanManageCourse;
+        ViewBag.CourseFaqItems = c.FaqItems
+            .OrderBy(f => f.SortOrder)
+            .ThenBy(f => f.Id)
+            .ToList();
 
         if (TempData.ContainsKey("message"))
         {

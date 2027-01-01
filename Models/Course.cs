@@ -88,5 +88,8 @@ namespace MiniELearning.Models
 
         //D2-23
         public virtual ICollection<Review> Reviews { get; set; } = new List<Review>();
+
+        //D2-29
+        public ICollection<FaqItem> FaqItems { get; set; } = new List<FaqItem>();
     }
 }
