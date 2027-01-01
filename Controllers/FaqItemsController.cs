@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniELearning.Data;
@@ -7,19 +7,17 @@ using MiniELearning.Services;
 
 namespace MiniELearning.Controllers;
 
+[Authorize]
 public class FaqItemsController : Controller
 {
     private readonly ApplicationDbContext db;
-    private readonly UserManager<ApplicationUser> _userManager;
     private readonly ICourseAccessService _courseAccess;
 
     public FaqItemsController(
         ApplicationDbContext context,
-        UserManager<ApplicationUser> userManager,
         ICourseAccessService courseAccess)
     {
         db = context;
-        _userManager = userManager;
         _courseAccess = courseAccess;
     }
 
@@ -40,11 +38,11 @@ public class FaqItemsController : Controller
         }
 
         var items = await db.FaqItems
-                            .AsNoTracking()
-                            .Where(f => f.CourseId == courseId)
-                            .OrderBy(f => f.SortOrder)
-                            .ThenBy(f => f.Id)
-                            .ToListAsync();
+            .AsNoTracking()
+            .Where(f => f.CourseId == courseId)
+            .OrderBy(f => f.SortOrder)
+            .ThenBy(f => f.Id)
+            .ToListAsync();
 
         ViewBag.Course = course;
         return View(items);
@@ -77,8 +75,8 @@ public class FaqItemsController : Controller
     public async Task<IActionResult> Create(FaqItem model)
     {
         var course = await db.Courses
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(c => c.Id == model.CourseId);
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == model.CourseId);
 
         if (course == null)
         {
@@ -96,12 +94,15 @@ public class FaqItemsController : Controller
             return View(model);
         }
 
+        model.Question = model.Question.Trim();
+        model.Answer = model.Answer.Trim();
         model.UpdatedAt = DateTime.UtcNow;
+
         db.FaqItems.Add(model);
         await db.SaveChangesAsync();
 
-        TempData["SuccessMessage"] = "FAQ item added successfully.";
-        return RedirectToAction(nameof(Index), new { courseId = model.CourseId });
+        TempData["message"] = "FAQ item added successfully.";
+        return RedirectToAction("Show", "Courses", new { id = model.CourseId });
     }
 
     // GET: FaqItems/Edit/10
@@ -136,8 +137,8 @@ public class FaqItemsController : Controller
         }
 
         var existingItem = await db.FaqItems
-                        .Include(f => f.Course)
-                        .FirstOrDefaultAsync(f => f.Id == id);
+            .Include(f => f.Course)
+            .FirstOrDefaultAsync(f => f.Id == id);
 
         if (existingItem == null || existingItem.Course == null)
         {
@@ -155,24 +156,38 @@ public class FaqItemsController : Controller
             return View(model);
         }
 
-        existingItem.Question = model.Question;
-        existingItem.Answer = model.Answer;
-        existingItem.SortOrder = model.SortOrder;
+        var newQuestion = model.Question.Trim();
+        var newAnswer = model.Answer.Trim();
+
+        bool hasChanges =
+            !string.Equals(existingItem.Question?.Trim(), newQuestion, StringComparison.Ordinal) ||
+            !string.Equals(existingItem.Answer?.Trim(), newAnswer, StringComparison.Ordinal);
+
+        if (!hasChanges)
+        {
+            TempData["message"] = "No changes were made to the FAQ item.";
+            ViewBag.Course = existingItem.Course;
+            model.UpdatedAt = existingItem.UpdatedAt;
+            return View(model);
+        }
+
+        existingItem.Question = newQuestion;
+        existingItem.Answer = newAnswer;
         existingItem.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
 
-        TempData["SuccessMessage"] = "FAQ item updated successfully.";
-        return RedirectToAction(nameof(Index), new { courseId = existingItem.CourseId });
+        TempData["message"] = "FAQ item updated successfully.";
+        return RedirectToAction("Show", "Courses", new { id = existingItem.CourseId });
     }
 
     // GET: FaqItems/Delete/10
     public async Task<IActionResult> Delete(int id)
     {
         var faqItem = await db.FaqItems
-                        .Include(f => f.Course)
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(f => f.Id == id);
+            .Include(f => f.Course)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(f => f.Id == id);
 
         if (faqItem == null || faqItem.Course == null)
         {
@@ -210,7 +225,7 @@ public class FaqItemsController : Controller
         db.FaqItems.Remove(faqItem);
         await db.SaveChangesAsync();
 
-        TempData["SuccessMessage"] = "FAQ item deleted successfully.";
-        return RedirectToAction(nameof(Index), new { courseId });
+        TempData["message"] = "FAQ item deleted successfully.";
+        return RedirectToAction("Show", "Courses", new { id = courseId });
     }
 }

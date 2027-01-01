@@ -130,6 +130,7 @@ public class CoursesController : Controller
         // D2-29
         ViewBag.CourseId = c.Id;
         ViewBag.CourseInstructorId = c.UserId;
+        ViewBag.CanManageFaq = ViewBag.CanManageCourse;
         ViewBag.CourseFaqItems = c.FaqItems
             .OrderBy(f => f.SortOrder)
             .ThenBy(f => f.Id)
