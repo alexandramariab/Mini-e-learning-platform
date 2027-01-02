@@ -8,7 +8,7 @@ using MiniELearning.Models;
 
 namespace MiniELearning.Controllers;
 
-[Authorize]
+[Authorize(Roles ="Student")]
 public class StudentController : Controller
 {
     private readonly ApplicationDbContext _context;
