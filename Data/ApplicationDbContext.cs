@@ -14,6 +14,9 @@ namespace MiniELearning.Data
         public DbSet<Wishlist> Wishlists { get; set; } // D1-20
         public DbSet<Review> Reviews { get; set; } // D2-23
         public DbSet<InstructorRequest> InstructorRequests { get; set; } // D1-23
+        public DbSet<FaqItem> FaqItems { get; set; } // D2-29
+
+        public DbSet<LessonCompletion> LessonCompletions => Set<LessonCompletion>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -71,6 +74,21 @@ namespace MiniELearning.Data
                 .HasIndex(r => r.UserId)
                 .IsUnique()
                 .HasFilter("[Status] = 0");
+
+            // D2-29: FAQ per course
+            modelBuilder.Entity<FaqItem>()
+                .HasOne(f => f.Course)
+                .WithMany(c => c.FaqItems)
+                .HasForeignKey(f => f.CourseId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<FaqItem>()
+                .HasIndex(f => new { f.CourseId, f.SortOrder });
+
+            modelBuilder.Entity<LessonCompletion>()
+                .HasIndex(lc => new { lc.UserId, lc.LessonId })
+                .IsUnique();
+
         }
     }
 }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using MiniELearning.Data;
 using MiniELearning.Models;
 using MiniELearning.Services;
+using System.Security.Claims;
 
 namespace MiniELearning.Controllers;
 
@@ -59,6 +60,16 @@ public class LessonsController : Controller
 
         ViewBag.CourseLessons = courseLessons;
         ViewBag.CanManageLesson = await _courseAccess.CanManageLessonAsync(id, User);
+
+        bool isLessonCompleted = false;
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!string.IsNullOrEmpty(userId))
+        {
+            isLessonCompleted = await db.LessonCompletions
+                .AsNoTracking()
+                .AnyAsync(lc => lc.UserId == userId && lc.LessonId == id);
+        }
+        ViewBag.IsLessonCompleted = isLessonCompleted;
         return View(lesson);
     }
 
@@ -270,6 +281,43 @@ public class LessonsController : Controller
         }
 
         return RedirectToAction("Index", "Courses");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleCompleted(int id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Challenge();
+        }
+
+        var lessonExists = await db.Lessons.AnyAsync(l => l.Id == id);
+        if (!lessonExists)
+        {
+            return NotFound();
+        }
+
+        var existing = await db.LessonCompletions
+            .FirstOrDefaultAsync(lc => lc.UserId == userId && lc.LessonId == id);
+
+        if (existing != null)
+        {
+            db.LessonCompletions.Remove(existing);
+        }
+        else
+        {
+            db.LessonCompletions.Add(new LessonCompletion
+            {
+                UserId = userId,
+                LessonId = id,
+                CompletedAt = DateTime.UtcNow
+            });
+        }
+
+        await db.SaveChangesAsync();
+        return RedirectToAction(nameof(Show), new { id });
     }
 
 }
