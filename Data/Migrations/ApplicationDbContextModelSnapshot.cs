@@ -451,6 +451,34 @@ namespace MiniELearning.Data.Migrations
                     b.ToTable("LessonBlocks");
                 });
 
+            modelBuilder.Entity("MiniELearning.Models.LessonCompletion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LessonId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LessonId");
+
+                    b.HasIndex("UserId", "LessonId")
+                        .IsUnique();
+
+                    b.ToTable("LessonCompletions");
+                });
+
             modelBuilder.Entity("MiniELearning.Models.Review", b =>
                 {
                     b.Property<int>("Id")
@@ -631,6 +659,17 @@ namespace MiniELearning.Data.Migrations
                 {
                     b.HasOne("MiniELearning.Models.Lesson", "Lesson")
                         .WithMany("Blocks")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+                });
+
+            modelBuilder.Entity("MiniELearning.Models.LessonCompletion", b =>
+                {
+                    b.HasOne("MiniELearning.Models.Lesson", "Lesson")
+                        .WithMany()
                         .HasForeignKey("LessonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

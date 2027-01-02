@@ -10,6 +10,9 @@
     canManage = canManage && !isPreview;
     string? previewValue = isPreview ? "true" : null;
 
+    bool isLessonCompleted = (ViewBag.IsLessonCompleted as bool?) ?? false;
+    bool showCompleteButton = User.Identity?.IsAuthenticated == true && !canManage;
+
     var courseLessons = (ViewBag.CourseLessons as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>())
         .Select(x => new { Id = (int)x.Id, Title = (string)x.Title, OrdNum = (int)x.OrdNum })
         .ToList();
@@ -23,7 +26,7 @@
 
     async Task Pager(string label)
     {
-        <nav aria-label="@label" class="lesson-pager">
+        <nav aria-label="@label" class="lesson-pager d-flex align-items-center gap-2">
             @if (prevLesson != null)
             {
                 <a asp-controller="Lessons" asp-action="Show" asp-route-id="@prevLesson.Id" asp-route-preview="@previewValue" class="btn btn-sm btn-outline-secondary">
@@ -34,6 +37,27 @@
             {
                 <button type="button" class="btn btn-sm btn-outline-secondary" disabled><i class="bi bi-arrow-left"></i><span>Previous</span></button>
             }
+
+            @if (showCompleteButton)
+            {
+                if (isLessonCompleted)
+                {
+                    <button type="button" class="btn btn-sm btn-success mx-auto" disabled aria-disabled="true">
+                        <i class="bi bi-check-circle-fill me-1"></i><span>Completed</span>
+                    </button>
+                }
+                else
+                {
+                    <form asp-controller="Student" asp-action="MarkLessonComplete" method="post" class="mx-auto m-0">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="lessonId" value="@Model.Id" />
+                        <button type="submit" class="btn btn-sm btn-success">
+                            <i class="bi bi-check-circle me-1"></i><span>Mark as completed</span>
+                        </button>
+                    </form>
+                }
+            }
+
             @if (nextLesson != null)
             {
                 <a asp-controller="Lessons" asp-action="Show" asp-route-id="@nextLesson.Id" asp-route-preview="@previewValue" class="btn btn-sm btn-primary ms-auto">

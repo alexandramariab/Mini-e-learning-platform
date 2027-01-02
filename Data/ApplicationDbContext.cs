@@ -16,6 +16,8 @@ namespace MiniELearning.Data
         public DbSet<InstructorRequest> InstructorRequests { get; set; } // D1-23
         public DbSet<FaqItem> FaqItems { get; set; } // D2-29
 
+        public DbSet<LessonCompletion> LessonCompletions => Set<LessonCompletion>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder); 
@@ -82,6 +84,10 @@ namespace MiniELearning.Data
 
             modelBuilder.Entity<FaqItem>()
                 .HasIndex(f => new { f.CourseId, f.SortOrder });
+
+            modelBuilder.Entity<LessonCompletion>()
+                .HasIndex(lc => new { lc.UserId, lc.LessonId })
+                .IsUnique();
 
         }
     }
